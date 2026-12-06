@@ -1,0 +1,134 @@
+plugins {
+	// Plugin de Loom para versiones de Minecraft ofuscadas (como 1.21.1), que remapea los mods.
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'maven-publish'
+	// No escribimos Kotlin. Este plugin está solo porque, al verlo aplicado, Loom también
+	// remapea los metadatos de Kotlin de los mods en Kotlin (Cobblemon). Sin él, Cobblemon
+	// crashea en runClient con "ClassNotFoundException: net.minecraft.class_2960".
+	// La versión coincide con el Kotlin que trae Cobblemon (fabric-language-kotlin 1.13.6+kotlin.2.2.20).
+	id 'org.jetbrains.kotlin.jvm' version "${kotlin_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	// Cobblemon (oficial): https://gitlab.com/cable-mc/cobblemon
+	maven {
+		name = 'Cobblemon (ImpactDev)'
+		url = 'https://maven.impactdev.net/repository/development/'
+	}
+	// Accessories y owo-lib (Wisp Forest)
+	maven {
+		name = 'Wisp Forest'
+		url = 'https://maven.wispforest.io/releases/'
+	}
+	// playerAnimator (KosmX)
+	maven {
+		name = 'KosmX'
+		url = 'https://maven.kosmx.dev/'
+	}
+	// Architectury API (la necesita Mega Showdown en tiempo de ejecución)
+	maven {
+		name = 'Architectury'
+		url = 'https://maven.architectury.dev/'
+	}
+	// Mega Showdown no publica en un Maven propio: se usa el Maven oficial de Modrinth.
+	// Se limita al grupo "maven.modrinth" para que Gradle no le pregunte por nada más.
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
+}
+
+loom {
+	// Separa el código de cliente (src/client) del común (src/main).
+	splitEnvironmentSourceSets()
+
+	mods {
+		"megaanim" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+
+	runs {
+		// Segundo cliente, para probar entre dos jugadores en local (runClient2).
+		client2 {
+			client()
+			source sourceSets.client
+			name = "Minecraft Client 2"
+			runDir "run-client2"
+			programArgs "--username", "Jugador2"
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	// Mappings oficiales de Mojang: son los que usan Cobblemon y Mega Showdown,
+	// así los nombres coinciden al leer su código.
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Mods de los que somos addon: se compila contra ellos (modCompileOnly) y se cargan en el
+	// juego de pruebas (modLocalRuntime). No se publican como dependencias Maven; al jugador
+	// se los exige fabric.mod.json.
+	modCompileOnly "com.cobblemon:fabric:${project.cobblemon_version}"
+	modLocalRuntime "com.cobblemon:fabric:${project.cobblemon_version}"
+	modCompileOnly "maven.modrinth:cobblemon-mega-showdown:${project.mega_showdown_version}"
+	modLocalRuntime "maven.modrinth:cobblemon-mega-showdown:${project.mega_showdown_version}"
+	modCompileOnly "io.wispforest:accessories-fabric:${project.accessories_version}"
+	modLocalRuntime "io.wispforest:accessories-fabric:${project.accessories_version}"
+	modImplementation "io.wispforest:owo-lib:${project.owo_version}"
+	// playerAnimator NO se empaqueta en nuestro jar (sin "include"): es dependencia
+	// obligatoria declarada en fabric.mod.json.
+	modImplementation "dev.kosmx.player-anim:player-animation-lib-fabric:${project.player_animator_version}"
+
+	// --- Solo para el entorno de desarrollo (runClient/runServer) ---
+	// modLocalRuntime: está en el juego de pruebas, pero no se compila contra ella
+	// ni se publica como dependencia. No va en fabric.mod.json porque ya la exige Mega Showdown.
+	// (Fabric Language Kotlin, que exige Cobblemon, ya llega como dependencia transitiva de Cobblemon.)
+	modLocalRuntime "dev.architectury:architectury-fabric:${project.architectury_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_${projectName}" }
+	}
+}

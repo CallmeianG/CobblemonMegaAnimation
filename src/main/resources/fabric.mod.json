@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "megaanim",
+  "version": "${version}",
+  "name": "Cobblemon Mega Animations",
+  "description": "Addon para Cobblemon: Mega Showdown que reproduce animaciones del jugador al hacer Mega Evolución, según el activador equipado.",
+  "authors": [
+    "CallmeianG"
+  ],
+  "contact": {
+    "sources": "https://github.com/CallmeianG/CobblemonMegaAnimations"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "io.github.callmeiang.megaanim.MegaAnimMod"
+    ],
+    "client": [
+      "io.github.callmeiang.megaanim.client.MegaAnimClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "cobblemon": ">=1.8.4",
+    "mega_showdown": ">=1.4",
+    "accessories": "*",
+    "owo": "*",
+    "playeranimator": ">=2.0.4"
+  },
+  "suggests": {
+    "emotecraft": "*"
+  }
+}

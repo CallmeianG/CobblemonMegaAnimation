@@ -1,0 +1,30 @@
+# Gradle
+.gradle/
+build/
+out/
+classes/
+
+# Loom / entorno de ejecución
+run/
+run-client2/
+remappedSrc/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+bin/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Java
+*.log
+hs_err_pid*
+*.hprof

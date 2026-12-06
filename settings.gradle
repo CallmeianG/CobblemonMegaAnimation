@@ -1,0 +1,19 @@
+pluginManagement {
+	repositories {
+		// Repositorio oficial de Fabric: aquí vive el plugin Fabric Loom.
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+plugins {
+	// Permite a Gradle descargar automáticamente un JDK 21 (toolchain) si no hay uno instalado.
+	// Ver gradle/gradle-daemon-jvm.properties.
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'CobblemonMegaAnimations'
