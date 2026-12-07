@@ -12,6 +12,9 @@
   },
   "license": "MIT",
   "environment": "*",
+  "mixins": [
+    "megaanim.mixins.json"
+  ],
   "entrypoints": {
     "main": [
       "io.github.callmeiang.megaanim.MegaAnimMod"

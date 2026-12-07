@@ -211,24 +211,33 @@ y `#mega_showdown:omni_ring`.
 Otros eventos públicos de MSD (no relevantes, fuera de alcance): `DynamaxStartCallback`,
 `DynamaxEndCallback`, `UltraBurstCallback`.
 
-**Conclusión provisional (para decidir en la Fase 2):**
-- En batalla: usar `CobblemonEvents.MEGA_EVOLUTION`. Es la opción más estable.
-- Fuera de batalla, opciones posibles:
-  1. Un **mixin** pequeño y aislado en `MegaGimmick.megaEvolve(Pokemon)` de MSD. Es preciso, pero
-     frágil si MSD renombra el método.
-  2. Escuchar `MSDFormChanging.EVENT` con `state == Apply` y `battle == null`, y deducir si es mega
-     por las *aspects* del Pokémon tras el cambio. Evita el mixin, pero es una heurística y
-     necesitaría Architectury API como dependencia de compilación.
-  3. Soportar solo la mega en batalla en la primera versión.
-
-  Es una decisión grande (mixin vs evento), así que se consultará antes de implementarla.
+**Decisión (Fase 2):**
+- **En batalla:** evento público `CobblemonEvents.MEGA_EVOLUTION`, suscrito con `Priority.LOWEST` para
+  ejecutarse después de que MSD aplique la forma. MSD usa `megaEvolveInBattle`, que no pasa por
+  `megaEvolve`, así que no hay aviso doble.
+- **Fuera de batalla:** un mixin pequeño al final de `MegaGimmick.megaEvolve(Pokemon)`
+  (`io.github.callmeiang.megaanim.mixin.MegaGimmickMixin`). Es el **único mixin del proyecto** y es frágil:
+  - Dependencia: el método estático `megaEvolve(Pokemon)` de `com.github.yajatkaul.mega_showdown.gimmick.MegaGimmick`
+    (MSD 1.4+1.8.4+1.21.1). A él llegan, vía `megaToggle`, la rueda de interacción, el cambio de objeto y el paso al PC.
+  - `megaEvolve` puede salir sin hacer nada (p. ej. sin Mega Piedra): por eso se comprueba `MegaGimmick.isMega(pokemon)` al final.
+  - `require = 0`: si MSD renombra o cambia el método, el juego no se cae; solo deja de detectarse la mega fuera de batalla.
+    `MixinCheck` escribe un `warn` al arrancar el servidor si `MegaGimmick.megaEvolve(Pokemon)` ya no existe
+    (comprueba la firma que usa el mixin, no el método inyectado; no detecta que MSD cambie lo que hace por dentro).
+  - Si se rompe tras actualizar MSD: revisar con `javap` la firma de `megaEvolve` y ajustar el `method` del `@Inject`.
 
 ---
 
-## 6. Pendiente de verificar en fases siguientes
+## 6. Verificado después de la Fase 0
 
-- La API exacta de playerAnimator 2.0.4 para reproducir una animación en otro jugador
-  (`PlayerAnimationAccess`, registro de capas, formato de animación). Se verificará en la Fase 1
-  leyendo su código o su jar.
-- La API pública de Accessories para leer los slots del jugador en el servidor.
-- Cómo obtener el `ServerPlayer` dueño desde un `BattlePokemon` en Cobblemon 1.8.4.
+- La API de playerAnimator 2.0.4: verificada en la Fase 1 (ver `AnimationPlayer`).
+- La API de Accessories para leer slots y el jugador dueño desde un `BattlePokemon`: verificadas en la Fase 2 (abajo).
+
+### Verificado en la Fase 2 (javap sobre los jars remapeados)
+
+- Jugador desde un `BattlePokemon`: `getActor()` → si es `PlayerBattleActor`, `getEntity()` devuelve `ServerPlayer`
+  (puede ser `null` si se desconectó). Cualquier otro actor (NPC, salvaje) se ignora. `getEffectedPokemon()` da el `Pokemon`.
+- Suscripción desde Java: `EventObservable.subscribe(Priority, Consumer<T>)` (`Priority.LOWEST` existe).
+- Fuera de batalla: `Pokemon.getOwnerPlayer()` → `ServerPlayer` o `null`.
+- Accessories: `AccessoriesCapability.get(LivingEntity)` (puede ser `null`) → `getFirstEquipped(Predicate<ItemStack>)`
+  → `SlotEntryReference` (o `null`) → `stack()`.
+- Activador: ítem en el tag `mega_showdown:mega_bracelet` o `mega_showdown:omni_ring` (los `TagKey` se crean en nuestro código).
