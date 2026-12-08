@@ -2,8 +2,10 @@ package io.github.callmeiang.megaanim.client;
 
 import dev.kosmx.playerAnim.api.IPlayable;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
+import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer;
 import dev.kosmx.playerAnim.api.layered.ModifierLayer;
 import dev.kosmx.playerAnim.api.layered.modifier.AbstractFadeModifier;
+import dev.kosmx.playerAnim.core.data.KeyframeAnimation;
 import dev.kosmx.playerAnim.core.util.Ease;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationFactory;
@@ -11,6 +13,8 @@ import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import io.github.callmeiang.megaanim.MegaAnimMod;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
+
+import java.util.OptionalInt;
 
 /**
  * Reproduce animaciones sobre jugadores.
@@ -28,6 +32,9 @@ public final class AnimationPlayer {
 
 	private static final int FADE_TICKS = 3;
 
+	/** Duración que se asume si la animación es infinita o de un tipo que no la indica. */
+	private static final int FALLBACK_DURATION_TICKS = 60;
+
 	private AnimationPlayer() {
 	}
 
@@ -37,27 +44,58 @@ public final class AnimationPlayer {
 				LAYER_ID, LAYER_PRIORITY, player -> new ModifierLayer<>());
 	}
 
-	/** Reproduce la animación indicada sobre el jugador. Si no existe, solo deja un aviso en el log. */
-	public static void play(AbstractClientPlayer player, ResourceLocation animation) {
+	/**
+	 * Reproduce la animación indicada sobre el jugador. Si no existe, solo deja un aviso en el log.
+	 *
+	 * @param startTick tick desde el que empezar (0 = desde el principio, con fundido de entrada)
+	 * @return duración en ticks de la animación, o vacío si no se ha reproducido nada
+	 */
+	public static OptionalInt play(AbstractClientPlayer player, ResourceLocation animation, int startTick) {
 		IPlayable playable = PlayerAnimationRegistry.getAnimation(animation);
 		if (playable == null) {
 			MegaAnimMod.LOGGER.warn("Animación no encontrada: {}", animation);
-			return;
+			return OptionalInt.empty();
 		}
 
-		// El tipo de la capa lo fija registerLayer().
-		@SuppressWarnings("unchecked")
-		ModifierLayer<IAnimation> layer = (ModifierLayer<IAnimation>) PlayerAnimationAccess
-				.getPlayerAssociatedData(player)
-				.get(LAYER_ID);
+		ModifierLayer<IAnimation> layer = layerOf(player);
 		if (layer == null) {
 			MegaAnimMod.LOGGER.warn("El jugador {} no tiene la capa de animación", player.getScoreboardName());
-			return;
+			return OptionalInt.empty();
 		}
 
-		// El último argumento hace el fundido aunque no hubiera ninguna animación en marcha.
-		layer.replaceAnimationWithFade(
-				AbstractFadeModifier.standardFadeIn(FADE_TICKS, Ease.INOUTSINE), playable.playAnimation(), true);
-		MegaAnimMod.LOGGER.debug("Reproduciendo {} sobre {}", animation, player.getScoreboardName());
+		KeyframeAnimation keyframes = playable instanceof KeyframeAnimation k ? k : null;
+		boolean finite = keyframes != null && !keyframes.isInfinite();
+		if (finite && startTick >= keyframes.getLength()) {
+			return OptionalInt.empty(); // se llegó cuando ya había terminado
+		}
+
+		if (startTick > 0) {
+			// Se llega a mitad: sin fundido. Los formatos que no son KeyframeAnimation no permiten
+			// saltar a un tick, así que empiezan desde 0.
+			layer.setAnimation(keyframes != null
+					? new KeyframeAnimationPlayer(keyframes, startTick)
+					: playable.playAnimation());
+		} else {
+			// El último argumento hace el fundido aunque no hubiera ninguna animación en marcha.
+			layer.replaceAnimationWithFade(
+					AbstractFadeModifier.standardFadeIn(FADE_TICKS, Ease.INOUTSINE), playable.playAnimation(), true);
+		}
+		MegaAnimMod.LOGGER.debug("Reproduciendo {} sobre {} desde el tick {}",
+				animation, player.getScoreboardName(), startTick);
+		return OptionalInt.of(finite ? keyframes.getLength() : FALLBACK_DURATION_TICKS);
+	}
+
+	/** Corta nuestra animación sobre el jugador, si tiene alguna. */
+	public static void stop(AbstractClientPlayer player) {
+		ModifierLayer<IAnimation> layer = layerOf(player);
+		if (layer != null) {
+			layer.setAnimation(null);
+		}
+	}
+
+	// El tipo de la capa lo fija registerLayer().
+	@SuppressWarnings("unchecked")
+	private static ModifierLayer<IAnimation> layerOf(AbstractClientPlayer player) {
+		return (ModifierLayer<IAnimation>) PlayerAnimationAccess.getPlayerAssociatedData(player).get(LAYER_ID);
 	}
 }

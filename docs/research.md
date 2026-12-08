@@ -215,8 +215,10 @@ Otros eventos públicos de MSD (no relevantes, fuera de alcance): `DynamaxStartC
 - **En batalla:** evento público `CobblemonEvents.MEGA_EVOLUTION`, suscrito con `Priority.LOWEST` para
   ejecutarse después de que MSD aplique la forma. MSD usa `megaEvolveInBattle`, que no pasa por
   `megaEvolve`, así que no hay aviso doble.
+- **La animación solo se lanza en batalla.** Fuera de batalla la mega **solo se registra en el log, sin
+  animación, por decisión del usuario**.
 - **Fuera de batalla:** un mixin pequeño al final de `MegaGimmick.megaEvolve(Pokemon)`
-  (`io.github.callmeiang.megaanim.mixin.MegaGimmickMixin`). Es el **único mixin del proyecto** y es frágil:
+  (`io.github.callmeiang.megaanim.mixin.MegaGimmickMixin`). Es el primero de los dos mixins del proyecto y es frágil:
   - Dependencia: el método estático `megaEvolve(Pokemon)` de `com.github.yajatkaul.mega_showdown.gimmick.MegaGimmick`
     (MSD 1.4+1.8.4+1.21.1). A él llegan, vía `megaToggle`, la rueda de interacción, el cambio de objeto y el paso al PC.
   - `megaEvolve` puede salir sin hacer nada (p. ej. sin Mega Piedra): por eso se comprueba `MegaGimmick.isMega(pokemon)` al final.
@@ -224,6 +226,20 @@ Otros eventos públicos de MSD (no relevantes, fuera de alcance): `DynamaxStartC
     `MixinCheck` escribe un `warn` al arrancar el servidor si `MegaGimmick.megaEvolve(Pokemon)` ya no existe
     (comprueba la firma que usa el mixin, no el método inyectado; no detecta que MSD cambie lo que hace por dentro).
   - Si se rompe tras actualizar MSD: revisar con `javap` la firma de `megaEvolve` y ajustar el `method` del `@Inject`.
+
+**Segundo mixin (Fase 3, solo cliente): `client.mixin.CameraMixin`**
+- Qué engancha: el final (`TAIL`) de `net.minecraft.client.Camera.setup(BlockGetter, Entity, boolean, boolean, float)`,
+  con `@Shadow` de `setRotation`, `setPosition(Vec3)`, `move` y `getMaxZoom`.
+- Por qué: Minecraft no tiene API para hacer girar la cámara alrededor del jugador (cámara cinemática de la Fase 3).
+- Solo actúa mientras `CinematicCamera` está activa y la entidad de la cámara es el jugador local.
+- Va en `megaanim.client.mixins.json` con `"environment": "client"`: el servidor dedicado no lo carga.
+- Sin `require = 0` (objetivo vanilla). Si se rompe al actualizar Minecraft, el cliente fallará:
+  revisar con `javap` las firmas de `Camera` y cómo coloca `setup` la tercera persona.
+- Riesgo: puede chocar con las cámaras de montura de Cobblemon o con otros mods de cámara mientras dura el giro.
+
+**Entrar a mitad de una animación (Fase 3):** `EntityTrackingEvents.START_TRACKING` se dispara al principio de
+`ServerEntity.addPairing`, **antes** de que el cliente reciba al jugador que empieza a ver. Por eso el aviso
+se anota y el paquete se envía al final del tick (`ActiveAnimations`).
 
 ---
 

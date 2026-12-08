@@ -25,7 +25,7 @@ public final class MegaAnimMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		MegaAnimNetworking.registerPayloads();
+		MegaAnimNetworking.register();
 		MegaAnimCommand.register();
 		MegaEvolutionDetector.register();
 		// Al arrancar el servidor, para que MSD ya esté cargado y el mixin aplicado.

@@ -25,7 +25,7 @@ public final class MixinCheck {
 	public static void verify() {
 		try {
 			MegaGimmick.class.getDeclaredMethod("megaEvolve", Pokemon.class);
-			MegaAnimMod.LOGGER.info("Mixin de MegaGimmick aplicado: la mega fuera de batalla se detecta.");
+			MegaAnimMod.LOGGER.info("Mega Showdown tiene megaEvolve(Pokemon): la mega fuera de batalla se detecta (solo log).");
 		} catch (NoSuchMethodException | LinkageError e) {
 			// LinkageError cubre que MSD haya movido o renombrado MegaGimmick o sus tipos.
 			MegaAnimMod.LOGGER.warn("El mixin de MegaGimmick NO se aplicó: la mega fuera de batalla no se detectará "

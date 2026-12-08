@@ -13,7 +13,11 @@
   "license": "MIT",
   "environment": "*",
   "mixins": [
-    "megaanim.mixins.json"
+    "megaanim.mixins.json",
+    {
+      "config": "megaanim.client.mixins.json",
+      "environment": "client"
+    }
   ],
   "entrypoints": {
     "main": [

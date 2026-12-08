@@ -15,17 +15,22 @@ public final class MegaAnimNetworking {
 	private MegaAnimNetworking() {
 	}
 
-	/** Registra los paquetes. Debe llamarse en el init común: lo necesitan servidor y cliente. */
-	public static void registerPayloads() {
+	/**
+	 * Registra los paquetes y el seguimiento de animaciones en curso. Debe llamarse en el init común:
+	 * los paquetes los necesitan servidor y cliente.
+	 */
+	public static void register() {
 		PayloadTypeRegistry.playS2C().register(PlayAnimationPayload.TYPE, PlayAnimationPayload.STREAM_CODEC);
+		ActiveAnimations.register();
 	}
 
 	/**
 	 * Pide al propio jugador, y a todos los que lo tienen cargado, que reproduzcan una animación sobre él.
-	 * A los clientes sin el mod no se les envía nada.
+	 * Quien empiece a verlo mientras dura la recibirá desde el punto en que vaya.
 	 */
 	public static void broadcast(ServerPlayer player, ResourceLocation animation) {
-		PlayAnimationPayload payload = new PlayAnimationPayload(player.getUUID(), animation);
+		ActiveAnimations.started(player, animation);
+		PlayAnimationPayload payload = new PlayAnimationPayload(player.getUUID(), animation, 0);
 
 		// PlayerLookup.tracking no garantiza incluir al propio jugador: se añade aparte,
 		// y al usar un conjunto nadie recibe el paquete dos veces.
@@ -33,9 +38,14 @@ public final class MegaAnimNetworking {
 		recipients.add(player);
 
 		for (ServerPlayer recipient : recipients) {
-			if (ServerPlayNetworking.canSend(recipient, PlayAnimationPayload.TYPE)) {
-				ServerPlayNetworking.send(recipient, payload);
-			}
+			send(recipient, payload);
+		}
+	}
+
+	/** Envía el paquete. A los clientes sin el mod no se les envía nada. */
+	static void send(ServerPlayer recipient, PlayAnimationPayload payload) {
+		if (ServerPlayNetworking.canSend(recipient, PlayAnimationPayload.TYPE)) {
+			ServerPlayNetworking.send(recipient, payload);
 		}
 	}
 }
