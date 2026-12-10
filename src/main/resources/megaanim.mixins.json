@@ -4,6 +4,7 @@
   "package": "io.github.callmeiang.megaanim.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BattleActorMixin",
     "MegaGimmickMixin"
   ],
   "injectors": {

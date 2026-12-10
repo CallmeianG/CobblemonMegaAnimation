@@ -7,5 +7,6 @@
     "mega_showdown:may_bracelet"
   ],
   "animation": "megaanim:mega_bracelet",
-  "duration_ticks": 60
+  "duration_ticks": 60,
+  "transform_at_tick": 27
 }

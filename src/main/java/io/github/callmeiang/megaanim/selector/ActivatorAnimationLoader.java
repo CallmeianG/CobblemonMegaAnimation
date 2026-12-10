@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 
 /**
  * Lee {@code data/<namespace>/activator_animations/*.json} al cargar datos y con {@code /reload}.
@@ -89,8 +90,51 @@ public final class ActivatorAnimationLoader implements SimpleSynchronousResource
 			}
 			parseActivators(path, json.getAsJsonArray("activators"), items, tags);
 		}
+		OptionalInt transformAtTick = parseTransformAtTick(path, json, duration);
+		OptionalInt holdLoopFromTick = parseHoldLoopFromTick(path, json, transformAtTick);
 		// Los campos desconocidos se ignoran a propósito (sitio para ampliar el formato).
-		return new ActivatorAnimation(id, List.copyOf(items), List.copyOf(tags), animation, duration);
+		return new ActivatorAnimation(id, List.copyOf(items), List.copyOf(tags), animation, duration, transformAtTick,
+				holdLoopFromTick);
+	}
+
+	/**
+	 * {@code transform_at_tick} es opcional. Si está mal, se avisa y se ignora solo ese campo: la animación
+	 * sigue siendo válida, pero empezará en el acto en lugar de sincronizarse con el cambio de forma.
+	 */
+	private static OptionalInt parseTransformAtTick(ResourceLocation path, JsonObject json, int duration) {
+		JsonElement element = json.get("transform_at_tick");
+		if (element == null) {
+			return OptionalInt.empty();
+		}
+		if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()) {
+			double value = element.getAsDouble();
+			if (value == Math.rint(value) && value >= 0 && value < duration) {
+				return OptionalInt.of((int) value);
+			}
+		}
+		MegaAnimMod.LOGGER.warn("{}: \"transform_at_tick\" debe ser un entero entre 0 y {}; se ignora.",
+				path, duration - 1);
+		return OptionalInt.empty();
+	}
+
+	/**
+	 * {@code hold_loop_from_tick} es opcional y solo tiene sentido con {@code transform_at_tick}: debe ser menor.
+	 * Si está mal, se avisa y se ignora solo ese campo (la pausa será quieta, con el tambaleo).
+	 */
+	private static OptionalInt parseHoldLoopFromTick(ResourceLocation path, JsonObject json, OptionalInt transformAtTick) {
+		JsonElement element = json.get("hold_loop_from_tick");
+		if (element == null) {
+			return OptionalInt.empty();
+		}
+		if (transformAtTick.isPresent() && element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()) {
+			double value = element.getAsDouble();
+			if (value == Math.rint(value) && value >= 0 && value < transformAtTick.getAsInt()) {
+				return OptionalInt.of((int) value);
+			}
+		}
+		MegaAnimMod.LOGGER.warn("{}: \"hold_loop_from_tick\" necesita \"transform_at_tick\" y debe ser un entero entre 0 y "
+				+ "\"transform_at_tick\" - 1; se ignora.", path);
+		return OptionalInt.empty();
 	}
 
 	private static ResourceLocation parseAnimation(JsonObject json) {

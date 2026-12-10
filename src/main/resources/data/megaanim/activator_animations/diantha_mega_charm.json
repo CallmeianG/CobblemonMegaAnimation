@@ -3,5 +3,6 @@
     "mega_showdown:diantha_mega_charm"
   ],
   "animation": "megaanim:diantha_mega_charm",
-  "duration_ticks": 60
+  "duration_ticks": 60,
+  "transform_at_tick": 44
 }

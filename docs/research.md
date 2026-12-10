@@ -106,7 +106,10 @@ Implicaciones para este proyecto:
   siempre que no incluyan, copien ni deriven en gran medida de sus archivos fuente. Esto encaja
   con nuestra regla de no copiar código.
   - §1.1: usar su código fuente en mods públicos requiere permiso de Yajat Kaul. No lo haremos.
-  - §1.4: sus assets son CC BY-NC-SA 4.0. No usaremos ninguno.
+  - §1.4: sus assets son CC BY-NC-SA 4.0. No incluimos ni copiamos ninguno.
+    - Referirse a ellos por id en tiempo de ejecución (MSD es dependencia obligatoria) no los redistribuye.
+    - Aun así, en la Fase 5 se decidió no usar su sonido ni su partícula de mega: el sonido `mega_showdown:mega` ya
+      lo reproduce MSD en el cambio de forma, y el origen de `mega.ogg` no se puede verificar.
   - §1.2: prohíbe el uso comercial de MSD. No nos afecta como addon MIT, pero conviene recordarlo
     a quien use el conjunto.
 - **Cobblemon (MPL-2.0):** licencia copyleft por archivo. Usar su API desde código propio no
@@ -237,6 +240,24 @@ Otros eventos públicos de MSD (no relevantes, fuera de alcance): `DynamaxStartC
   revisar con `javap` las firmas de `Camera` y cómo coloca `setup` la tercera persona.
 - Riesgo: puede chocar con las cámaras de montura de Cobblemon o con otros mods de cámara mientras dura el giro.
 
+**Tercer mixin (Fase 5): `mixin.BattleActorMixin`**
+- Qué engancha: el final (`RETURN`) de `com.cobblemon.mod.common.api.battles.model.actor.BattleActor.setActionResponses(List)`.
+  Cobblemon 1.8.4 lo llama desde `BattleSelectActionsHandler` al aceptar la elección del jugador; si la elección no
+  es válida, lanza `IllegalActionChoiceException` y no se llega al final.
+- Por qué: para que la animación empiece al confirmar el ataque con el botón de mega, sin esperar a que la batalla
+  resuelva el turno. El evento `MEGA_EVOLUTION` llega mucho después (cuando el rival ha elegido y se procesa la
+  instrucción `-mega`). Cobblemon no tiene evento público para "el jugador eligió su acción".
+- Cómo reconoce la mega:
+  - una `MoveActionResponse` con `getGimmickID()` = `"mega"` (`ShowdownMoveset.Gimmick.MEGA_EVOLUTION`);
+  - la respuesta `i` corresponde a `getActivePokemon().get(i).getBattlePokemon()`;
+  - solo `PlayerBattleActor` (`getEntity()` → `ServerPlayer`).
+- Después, `MegaEvolutionDetector` anota el Pokémon (`STARTED_AT_CHOICE`). Cuando llega `MEGA_EVOLUTION` no relanza
+  la animación: solo reinicia el límite de espera del cambio de forma (`MegaTransformWatcher.megaApplied`).
+- Límites: 60 s desde la elección (incluye esperar al rival) y, tras la mega, la pausa de MSD. El cliente se suelta
+  solo a los 65 s.
+- `require = 0`: si Cobblemon cambia el método, no se cae nada; la animación vuelve a empezar con `MEGA_EVOLUTION`.
+  Si se rompe tras actualizar Cobblemon, revisar con `javap` `BattleActor.setActionResponses` y `MoveActionResponse`.
+
 **Entrar a mitad de una animación (Fase 3):** `EntityTrackingEvents.START_TRACKING` se dispara al principio de
 `ServerEntity.addPairing`, **antes** de que el cliente reciba al jugador que empieza a ver. Por eso el aviso
 se anota y el paquete se envía al final del tick (`ActiveAnimations`).
@@ -258,17 +279,38 @@ se anota y el paquete se envía al final del tick (`ActiveAnimations`).
   → `SlotEntryReference` (o `null`) → `stack()`.
 - Activador: ítem en el tag `mega_showdown:mega_bracelet` o `mega_showdown:omni_ring` (los `TagKey` se crean en nuestro código).
 
-### Un solo comando `/megaanim` con partes de cliente y de servidor (verificado en fabric-command-api-v2 2.2.28)
+### Un solo comando `/megaanim`, solo en el cliente (verificado en fabric-command-api-v2 2.2.28)
 
-- `ClientCommandInternals.executeCommand` ejecuta primero en el dispatcher del cliente y solo manda el comando al
-  servidor si el error es `dispatcherUnknownCommand` o `dispatcherParseException` (`isIgnoredException`). Si el
-  cliente conoce la raíz `megaanim` pero no `test`, el error es "argumento desconocido": se muestra y **no** se envía.
-- Por eso `MegaAnimClientCommand` registra también `test [animacion]` y lo reenvía con
-  `ServerboundChatCommandPacket(String)` mediante `ClientCommonPacketListenerImpl.send(Packet)`. No se usa
-  `ClientPacketListener.sendCommand`, porque Fabric lo intercepta y volvería al comando del cliente.
-- El árbol del servidor y el del cliente se mezclan para las sugerencias (`ClientCommandInternals.addCommands`).
-  El permiso de `test` en el cliente solo oculta la opción; el que decide es el del servidor.
-
+- Primer intento: la raíz `megaanim` registrada en el cliente y también en el servidor (para `test`). Fallaba por dos
+  motivos:
+  - `ClientCommandInternals.executeCommand` solo manda al servidor los errores `dispatcherUnknownCommand` o
+    `dispatcherParseException`, así que `/megaanim test` se quedaba en el cliente.
+  - Al recibir el árbol del servidor, `ClientCommandInternals.copyChildren` añade cada nodo del cliente con
+    `addChild` y después copia sus hijos **al nodo nuevo**. Si ya existe uno con el mismo nombre (el del servidor),
+    Brigadier lo fusiona con el existente y descarta el nuevo; los hijos van al descartado. Por eso el
+    autocompletado solo mostraba `test`.
+- Solución: el servidor **no registra ningún comando**. `/megaanim` vive solo en el cliente
+  (`MegaAnimClientCommand`). `test [animación]` manda el paquete `TestAnimationRequestPayload` (cliente → servidor),
+  y `command.TestAnimationHandler` comprueba `hasPermissions(2)` y lanza la animación.
+- El permiso de `test` en el cliente solo oculta la opción; quien decide es el servidor.
+- Textos: claves de traducción en `assets/megaanim/lang/`, también las que manda el servidor
+  (`Component.translatable`), así que cada jugador las ve en el idioma de su juego.
+  - Idiomas: `en_us`, `es_es`, `es_mx` (copiado a `es_ar`, `es_cl`, `es_ec`, `es_uy` y `es_ve`), `pt_br`, `ru_ru` y
+    `zh_cn`.
+  - Los nombres de los subcomandos también se traducen (`megaanim.command.name.*`, leídos por `CommandNames`).
+    - Los comandos del cliente se registran una sola vez, al entrar al mundo, pero el idioma se puede cambiar sin
+      salir. Registrar solo el idioma de ese momento dejaba el autocompletado en el idioma viejo, mientras `info`
+      ya mostraba el nuevo.
+    - Por eso se registran los nombres de **todos** los archivos de idioma del mod (`CommandNames.loadAll`, con
+      `ResourceManager.listResourceStacks("lang", ...)`, así que también los de paquetes de recursos). Cada literal
+      lleva un `requires` que lo deja pasar solo si es el nombre del idioma actual o el inglés
+      (`CommandNames.isActive`).
+    - El `requires` se evalúa en cada pulsación del autocompletado y al ejecutar, y Fabric lo conserva al copiar los
+      nodos al árbol del chat (`createBuilder` copia el requisito). Así el autocompletado sigue al idioma en vivo.
+    - Los nombres repetidos ("info", "estado", "camera") se registran una vez.
+    - Un nombre vacío o con espacios se cambia por el inglés.
+    - Brigadier acepta literales con caracteres no latinos (ruso, chino): `LiteralCommandNode` compara el texto tal
+      cual y solo exige un espacio o el final detrás.
 ---
 
 ## 7. Animación según el activador (Fase 4)
@@ -281,12 +323,25 @@ también con `/reload`):
 {
   "activators": ["mega_showdown:mega_bracelet", "#algun_mod:algun_tag"],
   "animation": "megaanim:mega_bracelet",
-  "duration_ticks": 50
+  "duration_ticks": 50,
+  "transform_at_tick": 27
 }
 ```
 - `activators`: lista de ids de ítem; si empieza por `#` es un tag de ítems. Puede ir vacía.
 - `animation`: id de la animación de playerAnimator (`<modid>:<campo "name" del JSON>`).
 - `duration_ticks`: entero de 1 a 1200. Los campos desconocidos se ignoran.
+- `transform_at_tick` (opcional, Fase 5): tick del momento clave de la animación, de 0 a `duration_ticks - 1`. En
+  batalla, la animación se queda en la pose de ese tick hasta que el Pokémon cambia de forma (ver "Sincronía con el
+  cambio de forma").
+  - Si falta, la animación se reproduce seguida, sin pausa.
+  - Si está mal, se avisa y se ignora solo ese campo.
+  - Durante la pausa, el cliente suma un **tambaleo** rítmico encima de la pose, como la guardia de los juegos de
+    pelea clásicos: rebote de 16 ticks; el cuerpo baja 0,8 px, el torso se inclina 3°, la cabeza 2° y los brazos
+    4°. Aparece y desaparece en 6 ticks (`AnimationPlayer.HoldAtTick`).
+- `hold_loop_from_tick` (opcional, Fase 5): durante la pausa, repetir el tramo `hold_loop_from_tick..transform_at_tick`
+  en vez de quedarse quieta (Lisia aletea en bucle).
+  - Necesita `transform_at_tick` y debe ser menor que él.
+  - Conviene que la pose de los dos extremos sea la misma, para que el bucle no salte.
 - `data/megaanim/activator_animations/default.json` (id `megaanim:default`) es la entrada por defecto; un pack de
   datos puede sustituirla con la misma ruta.
 - Un archivo malo (JSON roto, sin `animation`, id inválido, duración fuera de rango) se salta con un aviso
@@ -294,7 +349,7 @@ también con `/reload`):
 
 ### Prioridad (`AnimationSelector.select`)
 1. Ítem exacto. 2. Tag (el primer archivo por orden de id). 3. Entrada por defecto (también con el activador vacío).
-4. Si no hay por defecto: respaldo fijo en código (`megaanim:mega_default`, 60 ticks) con un aviso, una sola vez.
+4. Si no hay por defecto: respaldo fijo en código (`megaanim:mega_bracelet`, 60 ticks, momento clave 27) con un aviso, una sola vez.
 Si dos archivos ponen el mismo ítem exacto, se avisa al cargar y gana el primero por orden de id.
 
 ### Duración
@@ -305,6 +360,40 @@ para quien llega tarde. Sustituye a los 10 s fijos de la Fase 3, que ahora son s
 `MegaAnimNetworking.FALLBACK_DURATION_TICKS`) cuando no se conoce la duración, como en `/megaanim test <animacion>`
 de una animación que ningún archivo declara.
 
+### Sincronía con el cambio de forma (Fase 5)
+Verificado con `javap` sobre MSD 1.4+1.8.4+1.21.1:
+- `MegaGimmick.megaEvolveInBattle` aplica el efecto `mega_showdown:mega_evolution`
+  (`data/mega_showdown/mega_showdown/effect/mega_evolution.json`):
+  - partícula `cobblemon:mega_evolution` y sonido `mega_showdown:mega` sobre el Pokémon;
+  - según sus datos, la forma cambia a los `snowstorm.apply_after` = 6.3 s (`PokemonEntity.after`);
+  - la batalla se pausa `battle_pause_apply` = 10.3 s (`PokemonBattle.dispatchWaitingToFront`).
+- **En el juego la forma cambió antes de esos 6.3 s:** con un primer intento que retrasaba el inicio de la
+  animación según `apply_after`, la animación llegaba después de la transformación. Por eso el momento del cambio
+  **se observa en vez de calcularse**.
+
+Cómo funciona ahora:
+1. `MegaEvolutionDetector` se suscribe con `Priority.HIGHEST`, antes que MSD (que usa `NORMAL`), y copia los
+   aspectos del Pokémon (`Pokemon.getAspects()`) previos a la mega.
+2. La animación se lanza **en el acto**. Si su archivo tiene `transform_at_tick`, el paquete pide quedarse en la pose
+   de ese tick (`PlayAnimationPayload.holdAtKey`).
+3. `detect.MegaTransformWatcher` compara cada tick los aspectos con los previos.
+   - Cuando cambian, escribe en el log `Cambio de forma de X detectado N ticks después de la mega` y manda
+     `ReleaseHoldPayload`; la animación sigue hasta el final.
+   - Límite: la pausa de batalla de MSD (o 15 s si no se conoce). Pasado el límite, se suelta igual con un aviso.
+4. En el cliente, `AnimationPlayer` envuelve la animación en un `AbstractModifier` propio (`HoldAtTick`).
+   - Deja de pasarle ticks y le da el instante exacto del tick clave.
+   - Por seguridad se suelta solo a los 20 s.
+5. `ActiveAnimations` descuenta la pausa para quien llega tarde. Quien llega durante la pausa recibe la pose clave y
+   también espera el aviso.
+6. La cámara cinemática cuenta con la pausa prevista (`apply_after` − tick clave, leída por `detect.MsdMegaTiming`).
+   Si la pausa dura más, espera al final de su giro hasta que termina la animación.
+
+- `detect.MsdMegaTiming` (**frágil**, única clase que usa esta API de MSD) lee `apply_after` y `battle_pause_apply`.
+  - Usa `Effect.getEffect(String)`, `Effect.snowStorm()` → `SnowStormParticle.apply_after()` y
+    `Effect.battle_pause_apply()`.
+  - Si la API cambia (`LinkageError`) o falta el efecto, avisa una vez y devuelve 0. Solo afecta al giro de la
+    cámara y al límite de espera, no a la detección.
+- `/megaanim test` no hace pausa, porque no hay Pokémon que se transforme.
 ### Animaciones exportadas de Blockbench
 Verificado con `javap` sobre playerAnimator 2.0.4+1.21.1:
 - Lee directamente el `.animation.json` que exporta Blockbench (`GeckoLibSerializer`: `animations` → `bones` →

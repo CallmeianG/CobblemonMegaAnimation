@@ -3,5 +3,6 @@
     "mega_showdown:maxie_glasses"
   ],
   "animation": "megaanim:maxie_glasses",
-  "duration_ticks": 60
+  "duration_ticks": 60,
+  "transform_at_tick": 27
 }

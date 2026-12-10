@@ -5,16 +5,22 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
 import java.util.List;
+import java.util.OptionalInt;
 
 /**
  * Una asignación "activadores → animación", leída de un archivo de {@code data/<ns>/activator_animations/}.
  *
- * @param id            id del archivo (p. ej. {@code megaanim:bracelets}); sirve para ordenar y para los logs
- * @param items         ítems concretos que usan esta animación
- * @param tags          tags de ítems que usan esta animación
- * @param animation     id de la animación de playerAnimator ({@code <modid>:<name>})
- * @param durationTicks duración de la animación en ticks; el servidor la usa para avisar a quien llega tarde
+ * @param id              id del archivo (p. ej. {@code megaanim:bracelets}); sirve para ordenar y para los logs
+ * @param items           ítems concretos que usan esta animación
+ * @param tags            tags de ítems que usan esta animación
+ * @param animation       id de la animación de playerAnimator ({@code <modid>:<name>})
+ * @param durationTicks   duración de la animación en ticks; el servidor la usa para avisar a quien llega tarde
+ * @param transformAtTick tick del momento clave de la animación, que debe coincidir con el cambio de forma del
+ *                        Pokémon; vacío si el archivo no lo indica (la animación se reproduce seguida)
+ * @param holdLoopFromTick durante la pausa en {@code transformAtTick}, repetir el tramo desde este tick en vez de
+ *                         quedarse quieta; vacío = quedarse en la pose (con el tambaleo)
  */
 public record ActivatorAnimation(ResourceLocation id, List<ResourceLocation> items, List<TagKey<Item>> tags,
-								 ResourceLocation animation, int durationTicks) {
+								 ResourceLocation animation, int durationTicks, OptionalInt transformAtTick,
+								 OptionalInt holdLoopFromTick) {
 }

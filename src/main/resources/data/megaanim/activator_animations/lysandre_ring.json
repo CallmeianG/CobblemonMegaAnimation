@@ -3,5 +3,6 @@
     "mega_showdown:lysandre_ring"
   ],
   "animation": "megaanim:lysandre_ring",
-  "duration_ticks": 60
+  "duration_ticks": 60,
+  "transform_at_tick": 30
 }

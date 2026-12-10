@@ -3,6 +3,7 @@ package io.github.callmeiang.megaanim.network;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -24,17 +25,37 @@ public final class MegaAnimNetworking {
 	 */
 	public static void register() {
 		PayloadTypeRegistry.playS2C().register(PlayAnimationPayload.TYPE, PlayAnimationPayload.STREAM_CODEC);
+		PayloadTypeRegistry.playS2C().register(ReleaseHoldPayload.TYPE, ReleaseHoldPayload.STREAM_CODEC);
+		PayloadTypeRegistry.playC2S().register(TestAnimationRequestPayload.TYPE, TestAnimationRequestPayload.STREAM_CODEC);
 		ActiveAnimations.register();
 	}
 
 	/**
 	 * Pide al propio jugador, y a todos los que lo tienen cargado, que reproduzcan una animación sobre él.
-	 * Quien empiece a verlo durante {@code durationTicks} la recibirá desde el punto en que vaya.
+	 * Quien empiece a verlo mientras dura la recibirá desde el punto en que vaya.
+	 *
+	 * @param keyTick           tick del momento clave, o {@link PlayAnimationPayload#NO_TICK}
+	 * @param loopFromTick      durante la pausa, repetir desde este tick hasta {@code keyTick}, o
+	 *                          {@link PlayAnimationPayload#NO_TICK} para quedarse en la pose
+	 * @param holdAtKey         quedarse en la pose de {@code keyTick} hasta {@link #releaseHold}
+	 * @param expectedHoldTicks cuánto se espera que dure esa pausa (solo orienta a la cámara)
 	 */
-	public static void broadcast(ServerPlayer player, ResourceLocation animation, int durationTicks) {
-		ActiveAnimations.started(player, animation, durationTicks);
-		PlayAnimationPayload payload = new PlayAnimationPayload(player.getUUID(), animation, 0);
+	public static void broadcast(ServerPlayer player, ResourceLocation animation, int durationTicks, int keyTick,
+								 int loopFromTick, boolean holdAtKey, int expectedHoldTicks) {
+		boolean hold = holdAtKey && keyTick >= 0;
+		ActiveAnimations.started(player, animation, durationTicks, keyTick, loopFromTick, hold, expectedHoldTicks);
+		sendToViewers(player, new PlayAnimationPayload(player.getUUID(), animation, 0, keyTick, loopFromTick, hold,
+				expectedHoldTicks));
+	}
 
+	/** Suelta la pausa de la animación de este jugador, para que termine. Sin pausa en curso, no hace nada. */
+	public static void releaseHold(ServerPlayer player) {
+		if (ActiveAnimations.released(player)) {
+			sendToViewers(player, new ReleaseHoldPayload(player.getUUID()));
+		}
+	}
+
+	private static void sendToViewers(ServerPlayer player, CustomPacketPayload payload) {
 		// PlayerLookup.tracking no garantiza incluir al propio jugador: se añade aparte,
 		// y al usar un conjunto nadie recibe el paquete dos veces.
 		Set<ServerPlayer> recipients = new HashSet<>(PlayerLookup.tracking(player));
@@ -46,8 +67,8 @@ public final class MegaAnimNetworking {
 	}
 
 	/** Envía el paquete. A los clientes sin el mod no se les envía nada. */
-	static void send(ServerPlayer recipient, PlayAnimationPayload payload) {
-		if (ServerPlayNetworking.canSend(recipient, PlayAnimationPayload.TYPE)) {
+	static void send(ServerPlayer recipient, CustomPacketPayload payload) {
+		if (ServerPlayNetworking.canSend(recipient, payload.type())) {
 			ServerPlayNetworking.send(recipient, payload);
 		}
 	}

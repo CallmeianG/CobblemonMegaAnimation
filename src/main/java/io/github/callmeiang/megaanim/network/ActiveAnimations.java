@@ -17,13 +17,53 @@ import java.util.UUID;
 /**
  * Recuerda qué jugadores se están animando, para que quien entre en su alcance a mitad de la
  * animación la vea desde el punto en que va. Cada animación se recuerda durante su propia duración
- * (la que declara su archivo de datos, o la de respaldo si no se conoce).
+ * (la que declara su archivo de datos, o la de respaldo si no se conoce) más lo que haya durado su pausa.
  *
  * <p>Todo se usa desde el hilo del servidor.</p>
  */
 final class ActiveAnimations {
 
-	private record Entry(ResourceLocation animation, int durationTicks, long startGameTime) {
+	private static final long NOT_RELEASED = -1;
+
+	/** Estado de una animación en curso. {@code releaseGameTime} solo cambia al soltar la pausa. */
+	private static final class Entry {
+		private final ResourceLocation animation;
+		private final int durationTicks;
+		private final int keyTick;
+		private final int loopFromTick;
+		private final boolean holdAtKey;
+		private final int expectedHoldTicks;
+		private final long startGameTime;
+		private long releaseGameTime = NOT_RELEASED;
+
+		private Entry(ResourceLocation animation, int durationTicks, int keyTick, int loopFromTick, boolean holdAtKey,
+					  int expectedHoldTicks, long startGameTime) {
+			this.animation = animation;
+			this.durationTicks = durationTicks;
+			this.keyTick = keyTick;
+			this.loopFromTick = loopFromTick;
+			this.holdAtKey = holdAtKey;
+			this.expectedHoldTicks = expectedHoldTicks;
+			this.startGameTime = startGameTime;
+		}
+
+		private boolean holding() {
+			return holdAtKey && releaseGameTime == NOT_RELEASED;
+		}
+
+		/** Ticks que la animación ha pasado quieta en el momento clave (0 si no hubo pausa o aún no se soltó). */
+		private long heldTicks() {
+			if (!holdAtKey || releaseGameTime == NOT_RELEASED) {
+				return 0;
+			}
+			return Math.max(0, releaseGameTime - startGameTime - keyTick);
+		}
+
+		/** Tick de la animación en el que va ahora, descontando la pausa (durante un bucle de pausa, su final). */
+		private long animationTick(long now) {
+			long elapsed = now - startGameTime;
+			return holding() ? Math.min(elapsed, keyTick) : elapsed - heldTicks();
+		}
 	}
 
 	private record PendingJoin(ServerPlayer viewer, UUID animatedPlayerId) {
@@ -53,23 +93,40 @@ final class ActiveAnimations {
 	}
 
 	/** Anota que este jugador acaba de empezar una animación. */
-	static void started(ServerPlayer player, ResourceLocation animation, int durationTicks) {
-		ACTIVE.put(player.getUUID(), new Entry(animation, durationTicks, gameTime(player.server)));
+	static void started(ServerPlayer player, ResourceLocation animation, int durationTicks, int keyTick,
+						int loopFromTick, boolean holdAtKey, int expectedHoldTicks) {
+		ACTIVE.put(player.getUUID(), new Entry(animation, durationTicks, keyTick, loopFromTick, holdAtKey,
+				expectedHoldTicks, gameTime(player.server)));
+	}
+
+	/**
+	 * Anota que se soltó la pausa de este jugador.
+	 *
+	 * @return si había una animación en pausa que soltar
+	 */
+	static boolean released(ServerPlayer player) {
+		Entry entry = ACTIVE.get(player.getUUID());
+		if (entry == null || !entry.holding()) {
+			return false;
+		}
+		entry.releaseGameTime = gameTime(player.server);
+		return true;
 	}
 
 	private static void sendPending(MinecraftServer server) {
+		long now = gameTime(server);
 		for (PendingJoin join : PENDING) {
 			Entry entry = ACTIVE.get(join.animatedPlayerId());
 			if (entry == null) {
 				continue;
 			}
-			long elapsed = gameTime(server) - entry.startGameTime();
-			if (elapsed >= entry.durationTicks()) {
+			long tick = entry.animationTick(now);
+			if (!entry.holding() && tick >= entry.durationTicks) {
 				ACTIVE.remove(join.animatedPlayerId()); // caducada
 				continue;
 			}
-			MegaAnimNetworking.send(join.viewer(),
-					new PlayAnimationPayload(join.animatedPlayerId(), entry.animation(), (int) elapsed));
+			MegaAnimNetworking.send(join.viewer(), new PlayAnimationPayload(join.animatedPlayerId(), entry.animation,
+					(int) tick, entry.keyTick, entry.loopFromTick, entry.holding(), entry.expectedHoldTicks));
 		}
 		PENDING.clear();
 	}

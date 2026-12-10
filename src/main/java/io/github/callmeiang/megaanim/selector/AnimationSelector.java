@@ -9,6 +9,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -19,11 +20,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class AnimationSelector {
 
-	/** Respaldo si el pack de datos no tiene {@code default.json}. */
+	/** Respaldo si el pack de datos no tiene {@code default.json}; mismos valores que el {@code default.json} del mod. */
 	private static final ActivatorAnimation FALLBACK = new ActivatorAnimation(
 			ResourceLocation.fromNamespaceAndPath(MegaAnimMod.MOD_ID, "fallback"),
 			List.of(), List.of(),
-			MegaAnimAnimations.MEGA_BRACELET, 60);
+			MegaAnimAnimations.MEGA_BRACELET, 60, OptionalInt.of(27), OptionalInt.empty());
 
 	private static final AtomicBoolean FALLBACK_WARNED = new AtomicBoolean();
 

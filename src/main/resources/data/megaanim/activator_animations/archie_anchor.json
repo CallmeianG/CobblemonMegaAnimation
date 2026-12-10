@@ -3,5 +3,6 @@
     "mega_showdown:archie_anchor"
   ],
   "animation": "megaanim:archie_anchor",
-  "duration_ticks": 60
+  "duration_ticks": 60,
+  "transform_at_tick": 32
 }

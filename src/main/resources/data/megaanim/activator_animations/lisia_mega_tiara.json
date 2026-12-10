@@ -3,5 +3,7 @@
     "mega_showdown:lisia_mega_tiara"
   ],
   "animation": "megaanim:lisia_mega_tiara",
-  "duration_ticks": 60
+  "duration_ticks": 60,
+  "transform_at_tick": 40,
+  "hold_loop_from_tick": 32
 }

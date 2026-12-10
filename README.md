@@ -32,8 +32,15 @@ Las animaciones se asignan a cada activador mediante archivos JSON en
 
 Todo va bajo `/megaanim`:
 
-- `/megaanim activar|desactivar|estado` (cada jugador): activa o desactiva las animaciones y la cámara
-  solo para ti.
+- `/megaanim activar|desactivar` (cada jugador): activa o desactiva las animaciones de mega solo para ti.
+- `/megaanim camara activar|desactivar` (cada jugador): activa o desactiva la cámara que gira a tu alrededor
+  durante tu animación; la animación se sigue viendo.
+- `/megaanim estado` (cada jugador): muestra si las animaciones y la cámara están activadas.
+- `/megaanim info` (cada jugador): lista los comandos y para qué sirven.
+
+Los subcomandos están en el idioma del juego y, además, siempre en inglés (`enable`, `disable`, `status`, `camera`,
+`info`, `test`). Idiomas: español (latino y de España), inglés, portugués de Brasil, ruso y chino simplificado. Si
+cambias el idioma del juego, los nombres cambian al momento, sin salir del mundo.
 - `/megaanim test [animación]` (operadores): lanza la animación del activador equipado, o la indicada.
 
 ## Requisitos (jugador)

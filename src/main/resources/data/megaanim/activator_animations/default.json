@@ -1,5 +1,6 @@
 {
   "activators": [],
   "animation": "megaanim:mega_bracelet",
-  "duration_ticks": 60
+  "duration_ticks": 60,
+  "transform_at_tick": 27
 }

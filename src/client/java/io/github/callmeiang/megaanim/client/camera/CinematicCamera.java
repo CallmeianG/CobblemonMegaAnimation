@@ -1,5 +1,6 @@
 package io.github.callmeiang.megaanim.client.camera;
 
+import io.github.callmeiang.megaanim.client.AnimationPlayer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -102,7 +103,12 @@ public final class CinematicCamera {
 			return;
 		}
 		// En pausa la animación no avanza, así que la cámara tampoco.
-		if (!client.isPaused() && ++elapsedTicks >= durationTicks) {
+		if (!client.isPaused()) {
+			elapsedTicks++;
+		}
+		// Si la animación sigue (su pausa en el momento clave duró más de lo previsto), la cámara espera
+		// quieta al final de su giro hasta que acabe.
+		if (elapsedTicks >= durationTicks && !AnimationPlayer.isPlaying(target)) {
 			stop();
 		}
 	}

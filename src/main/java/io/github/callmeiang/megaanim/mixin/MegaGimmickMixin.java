@@ -10,7 +10,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * ÚNICO MIXIN DEL PROYECTO. Frágil por definición: depende de un método de Mega Showdown.
+ * Mixin de Mega Showdown (hay otros dos: {@code BattleActorMixin} y, en el cliente, {@code CameraMixin}).
+ * Frágil por definición: depende de un método de Mega Showdown.
  *
  * <p>Mega Showdown no tiene evento público para la mega fuera de batalla. Esta clase engancha el
  * final de {@code MegaGimmick.megaEvolve(Pokemon)}, al que llegan la rueda de interacción, el cambio de
