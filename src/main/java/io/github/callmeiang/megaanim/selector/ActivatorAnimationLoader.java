@@ -1,0 +1,140 @@
+package io.github.callmeiang.megaanim.selector;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import io.github.callmeiang.megaanim.MegaAnimMod;
+import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+
+import java.io.BufferedReader;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Lee {@code data/<namespace>/activator_animations/*.json} al cargar datos y con {@code /reload}.
+ *
+ * <p>Nunca lanza excepciones por un archivo malo: avisa en el log con su nombre y lo salta.</p>
+ */
+public final class ActivatorAnimationLoader implements SimpleSynchronousResourceReloadListener {
+
+	private static final ResourceLocation LOADER_ID =
+			ResourceLocation.fromNamespaceAndPath(MegaAnimMod.MOD_ID, "activator_animations");
+	private static final FileToIdConverter CONVERTER = FileToIdConverter.json("activator_animations");
+
+	private static final int MIN_DURATION = 1;
+	private static final int MAX_DURATION = 1200;
+
+	@Override
+	public ResourceLocation getFabricId() {
+		return LOADER_ID;
+	}
+
+	@Override
+	public void onResourceManagerReload(ResourceManager manager) {
+		List<ActivatorAnimation> entries = new ArrayList<>();
+		for (Map.Entry<ResourceLocation, Resource> file : CONVERTER.listMatchingResources(manager).entrySet()) {
+			ResourceLocation id = CONVERTER.fileToId(file.getKey());
+			ActivatorAnimation entry = readFile(id, file.getKey(), file.getValue());
+			if (entry != null) {
+				entries.add(entry);
+			}
+		}
+		// Orden por id: así "el primero gana" es estable entre cargas.
+		entries.sort(Comparator.comparing(ActivatorAnimation::id));
+		ActivatorAnimations.publish(entries);
+
+		boolean hasDefault = ActivatorAnimations.snapshot().defaultEntry() != null;
+		MegaAnimMod.LOGGER.info("Animaciones por activador cargadas: {} (por defecto: {})",
+				entries.size(), hasDefault ? "sí" : "no");
+	}
+
+	/** Devuelve la entrada, o {@code null} (tras avisar) si el archivo no es válido. */
+	private static ActivatorAnimation readFile(ResourceLocation id, ResourceLocation path, Resource resource) {
+		JsonObject json;
+		try (BufferedReader reader = resource.openAsReader()) {
+			JsonElement root = JsonParser.parseReader(reader);
+			if (!root.isJsonObject()) {
+				return skip(path, "no es un objeto JSON");
+			}
+			json = root.getAsJsonObject();
+		} catch (Exception e) {
+			return skip(path, "JSON mal formado (" + e.getMessage() + ")");
+		}
+
+		ResourceLocation animation = parseAnimation(json);
+		if (animation == null) {
+			return skip(path, "falta \"animation\" o no es un id válido");
+		}
+		Integer duration = parseDuration(json);
+		if (duration == null) {
+			return skip(path, "\"duration_ticks\" debe ser un entero entre " + MIN_DURATION + " y " + MAX_DURATION);
+		}
+
+		List<ResourceLocation> items = new ArrayList<>();
+		List<TagKey<Item>> tags = new ArrayList<>();
+		if (json.has("activators")) {
+			if (!json.get("activators").isJsonArray()) {
+				return skip(path, "\"activators\" debe ser una lista");
+			}
+			parseActivators(path, json.getAsJsonArray("activators"), items, tags);
+		}
+		// Los campos desconocidos se ignoran a propósito (sitio para ampliar el formato).
+		return new ActivatorAnimation(id, List.copyOf(items), List.copyOf(tags), animation, duration);
+	}
+
+	private static ResourceLocation parseAnimation(JsonObject json) {
+		JsonElement element = json.get("animation");
+		if (element == null || !element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) {
+			return null;
+		}
+		return ResourceLocation.tryParse(element.getAsString());
+	}
+
+	private static Integer parseDuration(JsonObject json) {
+		JsonElement element = json.get("duration_ticks");
+		if (element == null || !element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {
+			return null;
+		}
+		double value = element.getAsDouble();
+		if (value != Math.rint(value) || value < MIN_DURATION || value > MAX_DURATION) {
+			return null;
+		}
+		return (int) value;
+	}
+
+	/** Separa ítems y tags (los que empiezan por {@code #}); lo inválido se avisa y se ignora. */
+	private static void parseActivators(ResourceLocation path, JsonArray array,
+										List<ResourceLocation> items, List<TagKey<Item>> tags) {
+		for (JsonElement element : array) {
+			String text = element.isJsonPrimitive() ? element.getAsString() : null;
+			boolean isTag = text != null && text.startsWith("#");
+			ResourceLocation id = text == null ? null : ResourceLocation.tryParse(isTag ? text.substring(1) : text);
+			if (id == null) {
+				MegaAnimMod.LOGGER.warn("{}: activador no válido {}; se ignora.", path, element);
+			} else if (isTag) {
+				tags.add(TagKey.create(Registries.ITEM, id));
+			} else if (BuiltInRegistries.ITEM.containsKey(id)) {
+				items.add(id);
+			} else {
+				// Puede ser de un mod que no está instalado.
+				MegaAnimMod.LOGGER.warn("{}: el ítem {} no existe; se ignora.", path, id);
+			}
+		}
+	}
+
+	private static ActivatorAnimation skip(ResourceLocation path, String reason) {
+		MegaAnimMod.LOGGER.warn("Animación por activador ignorada: {}: {}", path, reason);
+		return null;
+	}
+}

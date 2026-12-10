@@ -96,6 +96,11 @@ dependencies {
 	// playerAnimator NO se empaqueta en nuestro jar (sin "include"): es dependencia
 	// obligatoria declarada en fabric.mod.json.
 	modImplementation "dev.kosmx.player-anim:player-animation-lib-fabric:${project.player_animator_version}"
+	// bendy-lib SÍ se empaqueta en nuestro jar (jar-in-jar, "include"): sin ella playerAnimator no dibuja
+	// codos ni rodillas (huesos *_bend). Es solo de cliente; en el servidor Fabric no la carga.
+	// Licencia CC-BY-4.0: atribución en CREDITS.md.
+	modImplementation "io.github.kosmx.bendy-lib:bendy-lib-fabric:${project.bendy_lib_version}"
+	include "io.github.kosmx.bendy-lib:bendy-lib-fabric:${project.bendy_lib_version}"
 
 	// --- Solo para el entorno de desarrollo (runClient/runServer) ---
 	// modLocalRuntime: está en el juego de pruebas, pero no se compila contra ella

@@ -12,6 +12,9 @@ import java.util.Set;
 /** Lado servidor de la red del mod: registro de paquetes y envío. */
 public final class MegaAnimNetworking {
 
+	/** Duración que se asume cuando no se conoce la de la animación (10 s). */
+	public static final int FALLBACK_DURATION_TICKS = 200;
+
 	private MegaAnimNetworking() {
 	}
 
@@ -26,10 +29,10 @@ public final class MegaAnimNetworking {
 
 	/**
 	 * Pide al propio jugador, y a todos los que lo tienen cargado, que reproduzcan una animación sobre él.
-	 * Quien empiece a verlo mientras dura la recibirá desde el punto en que vaya.
+	 * Quien empiece a verlo durante {@code durationTicks} la recibirá desde el punto en que vaya.
 	 */
-	public static void broadcast(ServerPlayer player, ResourceLocation animation) {
-		ActiveAnimations.started(player, animation);
+	public static void broadcast(ServerPlayer player, ResourceLocation animation, int durationTicks) {
+		ActiveAnimations.started(player, animation, durationTicks);
 		PlayAnimationPayload payload = new PlayAnimationPayload(player.getUUID(), animation, 0);
 
 		// PlayerLookup.tracking no garantiza incluir al propio jugador: se añade aparte,

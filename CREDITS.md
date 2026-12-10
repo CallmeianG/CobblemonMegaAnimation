@@ -17,6 +17,16 @@ Ninguno de ellos se empaqueta dentro de nuestro jar salvo que se indique lo cont
 - **Distribución:** NO se incluye en nuestro jar. Es una dependencia obligatoria declarada en
   `fabric.mod.json`; el jugador debe instalarla aparte.
 
+### bendy-lib (Bendy api)
+- **Autor:** KosmX
+- **Fuente:** https://github.com/KosmX/bendy-lib
+- **Licencia:** CC-BY-4.0 (Creative Commons Attribution 4.0 International,
+  https://creativecommons.org/licenses/by/4.0/). Sin modificaciones.
+- **Versión usada:** `io.github.kosmx.bendy-lib:bendy-lib-fabric:5.1` desde https://maven.kosmx.dev/
+- **Uso:** playerAnimator la usa para doblar codos y rodillas (huesos `*_bend` de las animaciones).
+- **Distribución:** **SÍ se incluye** dentro de nuestro jar (jar-in-jar de Fabric), sin cambios, para que todos
+  los jugadores vean los codos sin instalar nada. Es solo de cliente.
+
 ## Dependencias de las que dependemos (no incluidas en el jar)
 
 Se listan para que quede claro qué se necesita y bajo qué licencia está cada una. No copiamos
@@ -39,4 +49,11 @@ Cada asset (animación, sonido, partícula) se registra aquí con autor, fuente 
 
 | Asset | Autor | Fuente | Licencia |
 |---|---|---|---|
-| `assets/megaanim/player_animations/test_raise.json` | CallmeianG | Obra propia, escrita a mano para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/test_axes.animation.json` | CallmeianG | Obra propia, para este proyecto (prueba de ejes) | CC0 1.0 |
+| `assets/megaanim/player_animations/mega_bracelet.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/lysandre_ring.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/archie_anchor.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/diantha_mega_charm.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/zinnia_mega_anklet.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/maxie_glasses.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/lisia_mega_tiara.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |

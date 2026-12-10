@@ -1,0 +1,7 @@
+{
+  "activators": [
+    "mega_showdown:lisia_mega_tiara"
+  ],
+  "animation": "megaanim:lisia_mega_tiara",
+  "duration_ticks": 60
+}

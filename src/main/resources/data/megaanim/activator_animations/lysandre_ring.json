@@ -1,0 +1,7 @@
+{
+  "activators": [
+    "mega_showdown:lysandre_ring"
+  ],
+  "animation": "megaanim:lysandre_ring",
+  "duration_ticks": 60
+}

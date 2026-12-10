@@ -6,9 +6,10 @@ import com.cobblemon.mod.common.api.events.battles.instruction.MegaEvolutionEven
 import com.cobblemon.mod.common.battles.actor.PlayerBattleActor;
 import com.cobblemon.mod.common.battles.pokemon.BattlePokemon;
 import com.cobblemon.mod.common.pokemon.Pokemon;
-import io.github.callmeiang.megaanim.MegaAnimAnimations;
 import io.github.callmeiang.megaanim.MegaAnimMod;
 import io.github.callmeiang.megaanim.network.MegaAnimNetworking;
+import io.github.callmeiang.megaanim.selector.ActivatorAnimation;
+import io.github.callmeiang.megaanim.selector.AnimationSelector;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,7 +23,8 @@ import net.minecraft.world.item.ItemStack;
  *   <li>Fuera de batalla: lo llama {@code MegaGimmickMixin}.</li>
  * </ul>
  *
- * <p>Por ahora lanza la animación de prueba solo si la mega ocurre en batalla; la elección según el activador llega en la Fase 4.</p>
+ * <p>La animación la elige {@link AnimationSelector} según el activador equipado y solo se lanza si la mega
+ * ocurre en batalla; fuera de ella la mega se registra en el log con la animación que se habría elegido.</p>
  */
 public final class MegaEvolutionDetector {
 
@@ -60,16 +62,18 @@ public final class MegaEvolutionDetector {
 
 		MegaEvolutionContext context = new MegaEvolutionContext(
 				player, pokemon, ActivatorLookup.findMegaActivator(player), inBattle);
-		MegaAnimMod.LOGGER.info("Mega: jugador={} pokemon={} activador={} batalla={}",
+		ActivatorAnimation chosen = AnimationSelector.select(context.activator());
+		MegaAnimMod.LOGGER.info("Mega: jugador={} pokemon={} activador={} animacion={} ({}) batalla={}",
 				context.player().getGameProfile().getName(),
 				context.pokemon().getSpecies().getName(),
 				describe(context.activator()),
+				chosen.animation(), chosen.id(),
 				context.inBattle() ? "si" : "no");
 
 		// La animación solo se lanza en batalla. Fuera de ella la mega se detecta y se registra en el log,
 		// pero no se anima (decisión del usuario).
 		if (context.inBattle()) {
-			MegaAnimNetworking.broadcast(context.player(), MegaAnimAnimations.TEST_RAISE);
+			MegaAnimNetworking.broadcast(context.player(), chosen.animation(), chosen.durationTicks());
 		}
 	}
 

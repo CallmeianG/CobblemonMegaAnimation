@@ -1,0 +1,7 @@
+{
+  "activators": [
+    "mega_showdown:diantha_mega_charm"
+  ],
+  "animation": "megaanim:diantha_mega_charm",
+  "duration_ticks": 60
+}

@@ -1,0 +1,7 @@
+{
+  "activators": [
+    "mega_showdown:maxie_glasses"
+  ],
+  "animation": "megaanim:maxie_glasses",
+  "duration_ticks": 60
+}

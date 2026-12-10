@@ -195,7 +195,7 @@ y `#mega_showdown:omni_ring`.
 
 > Para nuestro selector basta con leer qué ítem hay en los slots de Accessories del jugador y
 > buscarlo en nuestro JSON `activator_animations`. Como los packs de datos pueden añadir ítems a
-> esos tags, conviene admitir también tags además de ítems concretos. Lo decidiremos en la Fase 4.
+> esos tags, conviene admitir también tags además de ítems concretos. Decidido en la Fase 4: se admiten (ver sección 7).
 
 ---
 
@@ -257,3 +257,108 @@ se anota y el paquete se envía al final del tick (`ActiveAnimations`).
 - Accessories: `AccessoriesCapability.get(LivingEntity)` (puede ser `null`) → `getFirstEquipped(Predicate<ItemStack>)`
   → `SlotEntryReference` (o `null`) → `stack()`.
 - Activador: ítem en el tag `mega_showdown:mega_bracelet` o `mega_showdown:omni_ring` (los `TagKey` se crean en nuestro código).
+
+### Un solo comando `/megaanim` con partes de cliente y de servidor (verificado en fabric-command-api-v2 2.2.28)
+
+- `ClientCommandInternals.executeCommand` ejecuta primero en el dispatcher del cliente y solo manda el comando al
+  servidor si el error es `dispatcherUnknownCommand` o `dispatcherParseException` (`isIgnoredException`). Si el
+  cliente conoce la raíz `megaanim` pero no `test`, el error es "argumento desconocido": se muestra y **no** se envía.
+- Por eso `MegaAnimClientCommand` registra también `test [animacion]` y lo reenvía con
+  `ServerboundChatCommandPacket(String)` mediante `ClientCommonPacketListenerImpl.send(Packet)`. No se usa
+  `ClientPacketListener.sendCommand`, porque Fabric lo intercepta y volvería al comando del cliente.
+- El árbol del servidor y el del cliente se mezclan para las sugerencias (`ClientCommandInternals.addCommands`).
+  El permiso de `test` en el cliente solo oculta la opción; el que decide es el del servidor.
+
+---
+
+## 7. Animación según el activador (Fase 4)
+
+### Formato
+Archivos `data/<namespace>/activator_animations/*.json` (cargados por `selector.ActivatorAnimationLoader`,
+también con `/reload`):
+
+```json
+{
+  "activators": ["mega_showdown:mega_bracelet", "#algun_mod:algun_tag"],
+  "animation": "megaanim:mega_bracelet",
+  "duration_ticks": 50
+}
+```
+- `activators`: lista de ids de ítem; si empieza por `#` es un tag de ítems. Puede ir vacía.
+- `animation`: id de la animación de playerAnimator (`<modid>:<campo "name" del JSON>`).
+- `duration_ticks`: entero de 1 a 1200. Los campos desconocidos se ignoran.
+- `data/megaanim/activator_animations/default.json` (id `megaanim:default`) es la entrada por defecto; un pack de
+  datos puede sustituirla con la misma ruta.
+- Un archivo malo (JSON roto, sin `animation`, id inválido, duración fuera de rango) se salta con un aviso
+  en el log; un ítem inexistente solo se ignora a sí mismo. Nunca provoca un crash.
+
+### Prioridad (`AnimationSelector.select`)
+1. Ítem exacto. 2. Tag (el primer archivo por orden de id). 3. Entrada por defecto (también con el activador vacío).
+4. Si no hay por defecto: respaldo fijo en código (`megaanim:mega_default`, 60 ticks) con un aviso, una sola vez.
+Si dos archivos ponen el mismo ítem exacto, se avisa al cargar y gana el primero por orden de id.
+
+### Duración
+playerAnimator: `KeyframeAnimation.getLength()` devuelve **`stopTick`** (no `endTick`; si `stopTick <= endTick`
+la librería lo sube a `endTick + 3`). `duration_ticks` debe valer el `stopTick` de la animación.
+Si no coincide no se rompe nada, porque el cliente manda: solo cambia cuánto tiempo recuerda el servidor la animación
+para quien llega tarde. Sustituye a los 10 s fijos de la Fase 3, que ahora son solo el respaldo (200 ticks,
+`MegaAnimNetworking.FALLBACK_DURATION_TICKS`) cuando no se conoce la duración, como en `/megaanim test <animacion>`
+de una animación que ningún archivo declara.
+
+### Animaciones exportadas de Blockbench
+Verificado con `javap` sobre playerAnimator 2.0.4+1.21.1:
+- Lee directamente el `.animation.json` que exporta Blockbench (`GeckoLibSerializer`: `animations` → `bones` →
+  `rotation`/`position`/`scale`; `animation_length` en segundos × 20 = ticks).
+- El id es `<namespace>:<nombre de la animación dentro del archivo>`, **no** el nombre del archivo. Dos archivos con
+  la misma animación interna se pisan.
+- Huesos: `head`, `torso` (tronco), `body` (todo el jugador, ver abajo), `right_arm`/`rightArm`, `left_arm`, `right_leg`, `left_leg`, `right_item`, `left_item`
+  (`snake2Camel` convierte `left_arm` en `leftArm`). Otros nombres se ignoran.
+- Huesos `*_bend` (codos y rodillas): se leen (X = cuánto dobla, Y = hacia dónde, Z se ignora), pero **solo se
+  dibujan si el mod bendy-lib está instalado** (`BendHelper` usa `io.github.kosmx.bendylib`; `HelperImpl` comprueba
+  `bendy-lib`). **Decisión del usuario (Fase 4, 2026-12-09): se incluye bendy-lib dentro de nuestro jar**
+  (jar-in-jar), para que todos vean codos y rodillas sin instalar nada. Versión 5.1 del Maven de KosmX
+  (`io.github.kosmx.bendy-lib:bendy-lib-fabric`; solo cliente; depende solo de `fabricloader >=0.15.11`).
+  Modrinth no publica versión para 1.21.1, así que su compatibilidad con 1.21.1 se comprueba con `test_axes`.
+  Si no funciona, se vuelve a "sin codos". Licencia CC-BY-4.0: atribución en `CREDITS.md`.
+- Huesos del formato Blockbench y a qué parte de playerAnimator van (verificado en `GeckoLibSerializer`):
+  `torso` → el tronco (parte `body` de playerAnimator); `body` → **todo el jugador** (parte `torso` de playerAnimator,
+  la raíz). Es decir, en Blockbench, `torso` = tronco y `body` = todo el cuerpo.
+- `animation_length` × 20 se redondea hacia arriba (`Math.ceil`): 3.0 s = 60 ticks, 2.5 s = 50 ticks.
+- Curvas de suavizado: un fotograma puede ser `{"vector": [x,y,z], "easing": "easeInOutSine"}`. `Easing.easeFromString`
+  quita el prefijo `ease` y busca el resto en el enum `Ease` (`INOUTSINE`, `OUTCUBIC`, `OUTBACK`...); si no lo
+  encuentra, usa lineal. **La curva se aplica al tramo que SALE de ese fotograma** (`isEasingBefore = false`, que
+  `GeckoLibSerializer` no cambia), al revés que el plugin de GeckoLib de Blockbench, que la aplica al tramo que llega.
+- Signos verificados en el juego con `test_axes`: los codos (`*_arm_bend`) se doblan de forma natural con X
+  **negativa**; brazo, apertura, cabeza y `body` (posición) salen como en la vista previa de Blockbench.
+- **Brazo levantado al frente + Z** (observado en el juego con `test_reach`, 2026-12-09): con X ≈ -90, la Z
+  mueve el brazo hacia los lados con el signo **contrario** al del brazo colgando: `right_arm` Z+ abre hacia
+  fuera y `left_arm` Z- abre hacia fuera (las dos dieron una V). Para juntar las manos delante del pecho, con
+  el brazo al frente: `right_arm` Z **negativa** y `left_arm` Z **positiva**. La vista previa de Blockbench
+  no lo muestra así: comprobar en el juego las poses en que se tocan las manos.
+  **Corrección (mismo día):** al forzar la Z (-70/+35) los brazos quedaron paralelos: con el brazo al frente,
+  la Z casi solo lo **gira sobre sí mismo** (giro de muñeca). Para acercar al centro un brazo levantado se usa la
+  **Y**: `right_arm` Y negativa, `left_arm` Y positiva (como Minecraft al sostener una ballesta). Verificado con
+  `mega_bracelet` (izq. `[-90,28,0]`, der. `[-92,-36,0]`: las manos se juntan).
+- **Z del brazo colgando: espejo AL REVÉS de la vista previa** (verificado en el juego, 2026-12-09):
+  `right_arm` Z+ abre hacia fuera y Z- va hacia el centro; `left_arm` Z- abre y Z+ va hacia el centro.
+  Pruebas: `maxie_glasses` (izq. Z+25 pega la mano a la espalda), `archie_anchor` (con Z-140 en los dos, el
+  izquierdo abrió y el derecho cruzó la cara) y `test_reach` (der. Z+45 / izq. Z-45 dieron una V). El tramo de Z
+  de `test_axes` se había dado por correcto por error. Se corrigió la Z de los dos brazos en Archie, Diantha,
+  Lisia y Zinnia; brazalete, anillo y Maxie ya estaban aprobados por el usuario.
+- **Accesorios y codos/rodillas:** Accessories dibuja el accesorio (anillo, pulsera, tobillera) siguiendo la parte
+  entera (brazo o pierna), sin saber que bendy-lib dobló la mitad inferior. Si se dobla el codo o la rodilla
+  del miembro que lleva el accesorio, este se queda flotando donde estaría con el miembro recto (visto con el
+  anillo en `lysandre_ring`). Regla: **no usar `_bend` en el miembro que lleva el activador.**
+- Carpeta: `player_animations` (plural). playerAnimator también acepta `player_animation` (singular), pero avisa en el
+  log de que es la carpeta equivocada.
+- El juego lee los recursos de `build/resources/main`: tras exportar, `./gradlew processResources` (o lanzar con
+  `runClient`) antes de reiniciar o pulsar F3+T.
+
+### Cómo añadir una animación (resumen; la guía completa es de la Fase 6)
+1. Crea la animación (formato Emotecraft v3, o exportada de Blockbench, ver arriba) en un resource pack o mod:
+   `assets/<namespace>/player_animations/<nombre>.json`, con `"name": "<nombre>"` (en Blockbench: el nombre de
+   la animación). Apunta su `stopTick`.
+2. Crea en un pack de datos (carpeta del mundo `datapacks/` o mod) `data/<namespace>/activator_animations/<archivo>.json`
+   con los `activators`, `animation: "<namespace>:<nombre>"` y `duration_ticks` = `stopTick`.
+3. Recarga con `/reload` y prueba con `/megaanim test` llevando el activador equipado.
+   El log muestra `Animaciones por activador cargadas: N` y los avisos de lo que se haya ignorado.

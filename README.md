@@ -6,8 +6,10 @@ que hace que **el jugador** reproduzca una animación cuando uno de sus Pokémon
 La animación depende del **activador** que el jugador lleve equipado (pulsera mega, anillo,
 guante, etc.), de forma que cada activador puede tener su propio gesto.
 
-> Estado: **en desarrollo temprano**. De momento solo hay una animación de prueba que un operador
-> puede lanzar con `/megaanim test`; todavía no se activa al megaevolucionar.
+> Estado: **en desarrollo**. La animación ya se reproduce al megaevolucionar **en batalla** y depende del
+> activador equipado (pulseras, anillos, gafas de Maxie y una por defecto). Fuera de batalla la mega solo se
+> registra en el log. Quien megaevoluciona ve además una cámara cinemática, y quien entra en el alcance a mitad
+> de la animación la ve desde donde va. Cada jugador puede desactivarlo con `/megaanim desactivar`.
 
 ## Alcance
 
@@ -15,15 +17,24 @@ guante, etc.), de forma que cada activador puede tener su propio gesto.
 - 🔜 **Más adelante:** Teracristalización, movimientos Z y Dynamax, una vez que la Mega Evolución
   esté terminada y estable.
 
-## Cómo funcionará
+## Cómo funciona
 
 1. **Detector:** el servidor se entera de que un jugador ha activado una Mega Evolución.
 2. **Selector:** elige la animación según el activador equipado (vía Accessories).
 3. **Red:** el servidor avisa a los clientes cercanos.
 4. **Reproductor:** cada cliente reproduce la animación sobre el jugador.
 
-Las animaciones se asignarán a cada activador mediante archivos JSON en
-`data/megaanim/activator_animations/`, para que packs de datos puedan añadir o cambiar asignaciones.
+Las animaciones se asignan a cada activador mediante archivos JSON en
+`data/megaanim/activator_animations/`, para que packs de datos puedan añadir o cambiar asignaciones
+(formato y pasos en la sección 7 de [docs/research.md](docs/research.md)).
+
+## Comandos
+
+Todo va bajo `/megaanim`:
+
+- `/megaanim activar|desactivar|estado` (cada jugador): activa o desactiva las animaciones y la cámara
+  solo para ti.
+- `/megaanim test [animación]` (operadores): lanza la animación del activador equipado, o la indicada.
 
 ## Requisitos (jugador)
 

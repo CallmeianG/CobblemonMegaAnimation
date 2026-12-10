@@ -1,0 +1,7 @@
+{
+  "activators": [
+    "mega_showdown:archie_anchor"
+  ],
+  "animation": "megaanim:archie_anchor",
+  "duration_ticks": 60
+}

@@ -16,19 +16,14 @@ import java.util.UUID;
 
 /**
  * Recuerda qué jugadores se están animando, para que quien entre en su alcance a mitad de la
- * animación la vea desde el punto en que va.
+ * animación la vea desde el punto en que va. Cada animación se recuerda durante su propia duración
+ * (la que declara su archivo de datos, o la de respaldo si no se conoce).
  *
  * <p>Todo se usa desde el hilo del servidor.</p>
  */
 final class ActiveAnimations {
 
-	/**
-	 * Tiempo máximo que se recuerda una animación (10 s). El servidor no conoce la duración real,
-	 * que vive en el cliente: el cliente descarta las que ya han terminado.
-	 */
-	private static final int MAX_LATE_JOIN_TICKS = 200;
-
-	private record Entry(ResourceLocation animation, long startGameTime) {
+	private record Entry(ResourceLocation animation, int durationTicks, long startGameTime) {
 	}
 
 	private record PendingJoin(ServerPlayer viewer, UUID animatedPlayerId) {
@@ -58,8 +53,8 @@ final class ActiveAnimations {
 	}
 
 	/** Anota que este jugador acaba de empezar una animación. */
-	static void started(ServerPlayer player, ResourceLocation animation) {
-		ACTIVE.put(player.getUUID(), new Entry(animation, gameTime(player.server)));
+	static void started(ServerPlayer player, ResourceLocation animation, int durationTicks) {
+		ACTIVE.put(player.getUUID(), new Entry(animation, durationTicks, gameTime(player.server)));
 	}
 
 	private static void sendPending(MinecraftServer server) {
@@ -69,7 +64,7 @@ final class ActiveAnimations {
 				continue;
 			}
 			long elapsed = gameTime(server) - entry.startGameTime();
-			if (elapsed >= MAX_LATE_JOIN_TICKS) {
+			if (elapsed >= entry.durationTicks()) {
 				ACTIVE.remove(join.animatedPlayerId()); // caducada
 				continue;
 			}

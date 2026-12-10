@@ -6,11 +6,15 @@ import net.minecraft.resources.ResourceLocation;
 public final class MegaAnimAnimations {
 
 	/**
-	 * Animación de prueba. Por ahora es la que se lanza en cada mega; en la Fase 4 la animación
-	 * de la mega la elegirá el selector según el activador.
+	 * Animación de prueba de ejes (5 s): comprueba en el juego el sentido de los giros de brazo, codo, cabeza y
+	 * cuerpo. No se lanza en las megas; se prueba a mano con {@code /megaanim test megaanim:test_axes}.
 	 */
-	public static final ResourceLocation TEST_RAISE =
-			ResourceLocation.fromNamespaceAndPath(MegaAnimMod.MOD_ID, "test_raise");
+	public static final ResourceLocation TEST_AXES =
+			ResourceLocation.fromNamespaceAndPath(MegaAnimMod.MOD_ID, "test_axes");
+
+	/** Animación por defecto, para activadores sin animación propia (y respaldo del selector). */
+	public static final ResourceLocation MEGA_BRACELET =
+			ResourceLocation.fromNamespaceAndPath(MegaAnimMod.MOD_ID, "mega_bracelet");
 
 	private MegaAnimAnimations() {
 	}

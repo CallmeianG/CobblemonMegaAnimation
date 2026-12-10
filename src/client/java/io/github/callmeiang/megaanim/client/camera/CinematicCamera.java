@@ -7,12 +7,16 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 
 /**
- * Estado y reglas de la cámara cinemática: tercera persona de frente que da una vuelta alrededor
+ * Estado y reglas de la cámara cinemática: tercera persona de frente que gira despacio alrededor
  * del jugador mientras dura su animación. Quien mueve la cámara es {@code CameraMixin}.
  */
 public final class CinematicCamera {
 
-	private static final float FULL_TURN_DEGREES = 360.0F;
+	/**
+	 * Arco que recorre la cámara durante toda la animación, centrado en la cara del jugador
+	 * (de -60° a +60°). Antes era una vuelta completa de 360°, demasiado rápida.
+	 */
+	private static final float ORBIT_DEGREES = 120.0F;
 
 	/** Inclinación hacia abajo de la cámara. */
 	private static final float PITCH_DEGREES = 12.0F;
@@ -75,11 +79,17 @@ public final class CinematicCamera {
 		return active && Minecraft.getInstance().options.getCameraType() == CameraType.THIRD_PERSON_FRONT;
 	}
 
-	/** @return orientación de la cámara en este fotograma: empieza de frente y da una vuelta completa */
+	/**
+	 * @return orientación de la cámara en este fotograma: recorre {@link #ORBIT_DEGREES} delante del jugador,
+	 *         arrancando y frenando suave
+	 */
 	public static Orbit orbit(float partialTick) {
 		float progress = Math.min((elapsedTicks + partialTick) / durationTicks, 1.0F);
+		// Curva seno de entrada y salida: sin tirones al empezar ni al terminar.
+		float eased = (1.0F - (float) Math.cos(Math.PI * progress)) / 2.0F;
 		// +180: mirando hacia el jugador desde delante de su cara.
-		return new Orbit(startYaw + 180.0F + FULL_TURN_DEGREES * progress, PITCH_DEGREES);
+		float yaw = startYaw + 180.0F - ORBIT_DEGREES / 2.0F + ORBIT_DEGREES * eased;
+		return new Orbit(yaw, PITCH_DEGREES);
 	}
 
 	private static void tick(Minecraft client) {
