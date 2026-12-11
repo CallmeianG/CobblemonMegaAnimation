@@ -167,4 +167,8 @@ jar {
 	from("LICENSE") {
 		rename { "${it}_${projectName}" }
 	}
+
+	// Animación de prueba de ejes: solo para desarrollo. Sigue en runClient (que lee build/resources/main),
+	// pero no se publica en el jar.
+	exclude "assets/megaanim/player_animations/test_axes.animation.json"
 }

@@ -51,7 +51,7 @@ Cada asset (animación, sonido, partícula) se registra aquí con autor, fuente 
 
 | Asset | Autor | Fuente | Licencia |
 |---|---|---|---|
-| `assets/megaanim/player_animations/test_axes.animation.json` | CallmeianG | Obra propia, para este proyecto (prueba de ejes) | CC0 1.0 |
+| `assets/megaanim/player_animations/test_axes.animation.json` | CallmeianG | Obra propia, para este proyecto (prueba de ejes; solo en desarrollo, no va en el jar) | CC0 1.0 |
 | `assets/megaanim/player_animations/mega_bracelet.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
 | `assets/megaanim/player_animations/lysandre_ring.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
 | `assets/megaanim/player_animations/archie_anchor.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
@@ -62,4 +62,4 @@ Cada asset (animación, sonido, partícula) se registra aquí con autor, fuente 
 | `assets/megaanim/textures/particle/mega_spark_0..3.png` (y `particles/mega_spark.json`) | CallmeianG | Obra propia: pixel art de 8×8 generado por script para este proyecto | CC0 1.0 |
 | `assets/megaanim/textures/particle/mega_dot.png` (y `particles/mega_dot.json`) | CallmeianG | Obra propia: estrellita de 8×8 generada por script para este proyecto | CC0 1.0 |
 | Dibujo del emblema (`EmblemEffect.buildShape`, se forma con partículas) | CallmeianG | Obra propia: piedra con dos colores en S, inspirada en la idea de las megapiedras sin copiar ninguna textura; no es el símbolo oficial de la Mega Evolución | CC0 1.0 |
-| `assets/megaanim/icon.png` (icono de Mod Menu) | CallmeianG | Obra propia. **Excepción a la regla de assets:** incluye una Poké Ball, marca de Nintendo / The Pokémon Company; se deja por decisión del autor (2026-12-10). Revisar antes de publicar | Por decidir (la Poké Ball no es del autor) |
+| `assets/megaanim/icon.png` (icono de Mod Menu) | CallmeianG | Obra propia. **Excepción a la regla de assets:** incluye una Poké Ball, marca de Nintendo / The Pokémon Company; se deja y se publica así por decisión del autor (2026-12-10) | Por decidir (la Poké Ball no es del autor) |

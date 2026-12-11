@@ -54,5 +54,6 @@
   "text.config.megaanim-client.option.cameraShot.value.top": "Сверху",
   "text.config.megaanim-client.option.cameraShot.value.side": "Сбоку",
   "text.config.megaanim-client.option.cameraShot.value.behind": "Сзади",
-  "text.config.megaanim-client.option.cameraShot.value.overview": "Общий"
+  "text.config.megaanim-client.option.cameraShot.value.overview": "Общий",
+  "modmenu.descriptionTranslation.megaanim": "Анимации игрока при мегаэволюции в Cobblemon: Mega Showdown. У каждого активатора своя анимация: сфера света, спирали и кинематографические ракурсы камеры."
 }

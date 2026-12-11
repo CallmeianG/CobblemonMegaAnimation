@@ -1,15 +1,18 @@
 # Cobblemon Mega Animations
 
+*English: [guide to add animations](docs/adding-animations.md) · [changelog](CHANGELOG.md)*
+
 Addon de código abierto para **[Cobblemon: Mega Showdown](https://modrinth.com/mod/cobblemon-mega-showdown)**
 que hace que **el jugador** reproduzca una animación cuando uno de sus Pokémon hace **Mega Evolución**.
 
 La animación depende del **activador** que el jugador lleve equipado (pulsera mega, anillo,
 guante, etc.), de forma que cada activador puede tener su propio gesto.
 
-> Estado: **en desarrollo**. La animación ya se reproduce al megaevolucionar **en batalla** y depende del
-> activador equipado (pulseras, anillos, gafas de Maxie y una por defecto). Fuera de batalla la mega solo se
-> registra en el log. Quien megaevoluciona ve además una cámara cinemática, y quien entra en el alcance a mitad
-> de la animación la ve desde donde va. Cada jugador puede desactivarlo con `/megaanim desactivar`.
+> Versión **1.0.0**. La animación se reproduce al megaevolucionar **en batalla** y depende del activador equipado:
+> pulseras y anillos, anillo de Lysandre, ancla de Archie, colgante de Diantha, gafas de Maxie, tiara de Lisia,
+> tobillera de Zinnia y una por defecto. Fuera de batalla la mega solo se registra en el log. Quien megaevoluciona
+> ve además una cámara cinemática, y quien entra en el alcance a mitad de la animación la ve desde donde va. Cada
+> jugador puede desactivarlo con `/megaanim desactivar`. Cambios: [CHANGELOG.md](CHANGELOG.md).
 
 ## Alcance
 
@@ -25,8 +28,9 @@ guante, etc.), de forma que cada activador puede tener su propio gesto.
 4. **Reproductor:** cada cliente reproduce la animación sobre el jugador.
 
 Las animaciones se asignan a cada activador mediante archivos JSON en
-`data/megaanim/activator_animations/`, para que packs de datos puedan añadir o cambiar asignaciones
-(formato y pasos en la sección 7 de [docs/research.md](docs/research.md)).
+`data/megaanim/activator_animations/`, para que packs de datos puedan añadir o cambiar asignaciones.
+Guía paso a paso: [docs/anadir-animaciones.md](docs/anadir-animaciones.md) (en inglés:
+[docs/adding-animations.md](docs/adding-animations.md)).
 
 ## Comandos
 
@@ -67,6 +71,8 @@ Los cambios se aplican al momento, sin reiniciar.
 
 ## Requisitos (jugador)
 
+El mod va **en el servidor y en cada cliente**: el servidor detecta la mega y los clientes reproducen la animación.
+
 - Minecraft 1.21.1 con Fabric Loader
 - Fabric API
 - Cobblemon 1.8.4
@@ -87,8 +93,8 @@ El jar queda en `build/libs/`.
 ## Licencias
 
 - Código: [MIT](LICENSE).
-- Animaciones: CC-BY 4.0 o CC0 (se indicará en cada una).
+- Animaciones y texturas de partículas: CC0 (detalle en [CREDITS.md](CREDITS.md)).
 - Librerías y assets de terceros: ver [CREDITS.md](CREDITS.md).
 
-Este proyecto no contiene código copiado de otros mods ni assets de Nintendo / The Pokémon Company.
-No está afiliado a Cobblemon, a Mega Showdown, a Nintendo ni a The Pokémon Company.
+Este proyecto no contiene código copiado de otros mods. No incluye assets de Nintendo / The Pokémon Company, salvo
+la Poké Ball del icono, que es marca suya. No está afiliado a Cobblemon, a Mega Showdown, a Nintendo ni a The Pokémon Company.

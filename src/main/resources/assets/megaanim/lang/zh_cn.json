@@ -54,5 +54,6 @@
   "text.config.megaanim-client.option.cameraShot.value.top": "俯视",
   "text.config.megaanim-client.option.cameraShot.value.side": "侧面",
   "text.config.megaanim-client.option.cameraShot.value.behind": "背后",
-  "text.config.megaanim-client.option.cameraShot.value.overview": "全景"
+  "text.config.megaanim-client.option.cameraShot.value.overview": "全景",
+  "modmenu.descriptionTranslation.megaanim": "在 Cobblemon: Mega Showdown 中超级进化时播放的玩家动画。每个激活道具都有专属动画，并带有光球、螺旋和电影镜头。"
 }

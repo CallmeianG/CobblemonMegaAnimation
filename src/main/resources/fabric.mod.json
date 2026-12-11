@@ -3,12 +3,13 @@
   "id": "megaanim",
   "version": "${version}",
   "name": "Cobblemon Mega Animations",
-  "description": "Addon para Cobblemon: Mega Showdown que reproduce animaciones del jugador al hacer Mega Evolución, según el activador equipado.",
+  "description": "Player animations for Mega Evolution in Cobblemon: Mega Showdown. Each activator has its own animation, with an orb of light, rising spirals and cinematic camera shots.",
   "authors": [
     "CallmeianG"
   ],
   "contact": {
-    "sources": "https://github.com/CallmeianG/CobblemonMegaAnimation"
+    "sources": "https://github.com/CallmeianG/CobblemonMegaAnimation",
+    "issues": "https://github.com/CallmeianG/CobblemonMegaAnimation/issues"
   },
   "license": "MIT",
   "icon": "assets/megaanim/icon.png",

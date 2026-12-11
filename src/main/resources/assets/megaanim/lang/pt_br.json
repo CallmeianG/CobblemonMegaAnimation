@@ -54,5 +54,6 @@
   "text.config.megaanim-client.option.cameraShot.value.top": "Cima",
   "text.config.megaanim-client.option.cameraShot.value.side": "Lateral",
   "text.config.megaanim-client.option.cameraShot.value.behind": "Atrás",
-  "text.config.megaanim-client.option.cameraShot.value.overview": "Geral"
+  "text.config.megaanim-client.option.cameraShot.value.overview": "Geral",
+  "modmenu.descriptionTranslation.megaanim": "Animações do jogador ao fazer Megaevolução no Cobblemon: Mega Showdown. Cada ativador tem a sua, com esfera de luz, espirais e enquadramentos de câmera cinematográfica."
 }

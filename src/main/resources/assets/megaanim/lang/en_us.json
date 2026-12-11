@@ -54,5 +54,6 @@
   "text.config.megaanim-client.option.cameraShot.value.top": "Top",
   "text.config.megaanim-client.option.cameraShot.value.side": "Side",
   "text.config.megaanim-client.option.cameraShot.value.behind": "Behind",
-  "text.config.megaanim-client.option.cameraShot.value.overview": "Overview"
+  "text.config.megaanim-client.option.cameraShot.value.overview": "Overview",
+  "modmenu.descriptionTranslation.megaanim": "Player animations for Mega Evolution in Cobblemon: Mega Showdown. Each activator has its own animation, with an orb of light, rising spirals and cinematic camera shots."
 }
