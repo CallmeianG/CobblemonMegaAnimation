@@ -7,8 +7,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -24,7 +26,8 @@ public final class AnimationSelector {
 	private static final ActivatorAnimation FALLBACK = new ActivatorAnimation(
 			ResourceLocation.fromNamespaceAndPath(MegaAnimMod.MOD_ID, "fallback"),
 			List.of(), List.of(),
-			MegaAnimAnimations.MEGA_BRACELET, 60, OptionalInt.of(27), OptionalInt.empty());
+			MegaAnimAnimations.MEGA_BRACELET, 60, OptionalInt.of(27), OptionalInt.empty(),
+			Optional.of(new Vec3(-0.5, 1.82, 0.0)));
 
 	private static final AtomicBoolean FALLBACK_WARNED = new AtomicBoolean();
 

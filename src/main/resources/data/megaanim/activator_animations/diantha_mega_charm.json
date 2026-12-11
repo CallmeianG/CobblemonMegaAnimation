@@ -4,5 +4,6 @@
   ],
   "animation": "megaanim:diantha_mega_charm",
   "duration_ticks": 60,
-  "transform_at_tick": 44
+  "transform_at_tick": 44,
+  "activator_position": [0.0, 1.15, 0.22]
 }

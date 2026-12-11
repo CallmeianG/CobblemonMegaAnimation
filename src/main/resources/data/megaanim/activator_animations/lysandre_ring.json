@@ -4,5 +4,6 @@
   ],
   "animation": "megaanim:lysandre_ring",
   "duration_ticks": 60,
-  "transform_at_tick": 30
+  "transform_at_tick": 30,
+  "activator_position": [-0.37, 1.37, 0.6]
 }

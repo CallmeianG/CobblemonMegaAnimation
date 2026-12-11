@@ -239,6 +239,29 @@ Otros eventos públicos de MSD (no relevantes, fuera de alcance): `DynamaxStartC
 - Sin `require = 0` (objetivo vanilla). Si se rompe al actualizar Minecraft, el cliente fallará:
   revisar con `javap` las firmas de `Camera` y cómo coloca `setup` la tercera persona.
 - Riesgo: puede chocar con las cámaras de montura de Cobblemon o con otros mods de cámara mientras dura el giro.
+- **Tomas (2026-12-10):** el mixin ya no calcula nada; pide a `CinematicCamera.framing` un `CameraShot.Framing` (punto
+  al que mirar, yaw, pitch, distancia y desplazamiento al hombro) y hace `setPosition(foco)`, `setRotation`,
+  `move(-getMaxZoom(distancia))` y, si hay hombro, `move(0, 0, hombro)`.
+  - Verificado con `javap` en 1.21.1: `Camera.move(zoom, dy, dx)` construye `Vector3f(dx, dy, -zoom)` y lo gira con
+    la rotación de la cámara, así que `dx` positivo va a la **derecha** de la cámara.
+  - El hombro se aplica después del choque con bloques: contra una pared muy cerca, la cámara puede asomarse 0,7
+    bloques dentro del bloque de al lado.
+- Tomas (`client.camera.CameraShot`, elegida en los ajustes o con `/megaanim camara <toma>`):
+  | Toma | Mira a | Ángulo | Distancia | Movimiento |
+  |---|---|---|---|---|
+  | `orbit` | ojos | de frente, pitch 12 | 4 | arco de 120° |
+  | `top` | pecho (pies + 1) | desde delante, pitch 68 | 6,5 → 5,5 | giro de 40° |
+  | `side` | pies + 1,3 | delante a la derecha (yaw inicial − 150° → − 120°), pitch 22 | 4 → 3,3 | arco de 30° |
+  | `behind` | ojos | hacia el Pokémon (o hacia delante), pitch 10, hombro derecho 0,7 | 3,8 → 3 | se acerca |
+  | `overview` | punto medio jugador-Pokémon | perpendicular a la línea entre los dos, desde la derecha del jugador, pitch 18 | máx(5; separación × 0,8 + 3 + alto del Pokémon) | arco de 16° |
+- **Buscar al Pokémon** (`client.camera.BattlePokemonLocator`, **frágil**): para `behind` y `overview`.
+  - Verificado con `javap` en Cobblemon 1.8.4: `PokemonEntity.isBattling()` lee `BATTLE_ID`, un dato sincronizado
+    (`SynchedEntityData`), así que vale en el cliente. `getOwner()` **no** sirve en el cliente (usa
+    `Pokemon.getOwnerEntity()`), y Cobblemon no llama a `setOwnerUUID` de vanilla.
+  - Por eso toma el `PokemonEntity` en combate más cercano al jugador, en 16 bloques. En un combate normal es el suyo,
+    porque sale delante de él. Si al empezar no hay ninguno, lo vuelve a buscar durante 40 ticks.
+  - Sin Pokémon (o si la API cambia: `LinkageError`, aviso una vez), la toma supone que está 4 bloques delante.
+  - Mejora posible si falla en combates dobles: que el servidor mande el id de la entidad en `PlayAnimationPayload`.
 
 **Tercer mixin (Fase 5): `mixin.BattleActorMixin`**
 - Qué engancha: el final (`RETURN`) de `com.cobblemon.mod.common.api.battles.model.actor.BattleActor.setActionResponses(List)`.
@@ -342,6 +365,18 @@ también con `/reload`):
   en vez de quedarse quieta (Lisia aletea en bucle).
   - Necesita `transform_at_tick` y debe ser menor que él.
   - Conviene que la pose de los dos extremos sea la misma, para que el bucle no salte.
+- `activator_position` (opcional, Fase 5): `[derecha, arriba, delante]`, en bloques desde los pies del jugador. Indica
+  dónde está el activador en la pose clave, y ahí se forma la esfera de luz. Cada valor va entre -3 y 3; si está mal,
+  se avisa y se ignora el campo. Sin él, la esfera sale delante del pecho (`[0, 1.2, 0.25]`).
+  - Valores del mod: calculados con los ángulos de cada pose clave del generador (hombro a 22 px, brazo de 12 px,
+    cabeza de 24 a 32 px; 16 px = 1 bloque) y corregidos en el juego por el usuario:
+    - brazalete y `default`, muñeca izq. en alto: `[-0.5, 1.82, 0]` (bajada desde 2.0, que quedaba sobre el puño);
+    - anillo de Lysandre, mano izq. al frente: `[-0.37, 1.37, 0.6]`;
+    - ancla de Archie y colgante de Diantha, pecho: `[0, 1.2, 0.22]` y `[0, 1.15, 0.22]`;
+    - gafas de Maxie, lado derecho: `[0.28, 1.68, 0.3]` (en el centro quedaba dentro de la cabeza);
+    - tiara de Lisia, lazo arriba a la izq.: `[-0.15, 1.9, 0.12]` (bajada desde 2.05 y adelantada);
+    - tobillera de Zinnia: `[0.12, 0.75, 0.32]`. En el juego la piedra queda a la altura de la cintura en la pose
+      clave; 0.2 y 0.4 quedaban en el pie.
 - `data/megaanim/activator_animations/default.json` (id `megaanim:default`) es la entrada por defecto; un pack de
   datos puede sustituirla con la misma ruta.
 - Un archivo malo (JSON roto, sin `animation`, id inválido, duración fuera de rango) se salta con un aviso
@@ -394,6 +429,121 @@ Cómo funciona ahora:
   - Si la API cambia (`LinkageError`) o falta el efecto, avisa una vez y devuelve 0. Solo afecta al giro de la
     cámara y al límite de espera, no a la detección.
 - `/megaanim test` no hace pausa, porque no hay Pokémon que se transforme.
+
+### Chispas del momento clave (Fase 5.2)
+- Partícula propia `megaanim:mega_spark` (`client.effects.MegaParticles`, `MegaSparkParticle`):
+  - estrella de 4 fotogramas de 8×8 en blanco (`textures/particle/mega_spark_0..3.png`) que se encoge con la edad;
+  - cada chispa se tiñe de rosa, violeta, celeste o dorado, brilla a oscuras (`LightTexture.FULL_BRIGHT`) y se
+    desvanece en el último 40 % de su vida.
+- **Se registra solo en el cliente** (`Registry.register` en `MegaAnimClient`, no en `MegaAnimMod`). Verificado en
+  `fabric-registry-sync-v0` 5.0.21, `SimpleRegistryMixin.remap`:
+  - Fabric marca `PARTICLE_TYPE` como `SYNCED` (`FabricRegistryInit`).
+  - Si el servidor manda una entrada que el cliente no tiene, el cliente no puede entrar. Registrarla en el servidor
+    echaría a los jugadores sin el mod, que hoy sí pueden entrar.
+  - Una entrada que solo tiene el cliente (modo `REMOTE`) recibe un id nuevo detrás de los del servidor: "assuming
+    client only registry entry". Como el servidor nunca manda esta partícula, no hace falta que la conozca.
+- La esfera y el emblema están **hechos de puntos**, no de una textura pegada (lo pidió el usuario el 2026-12-10,
+  tras probar una primera versión con textura).
+  - `megaanim:mega_dot` (`MegaDotParticle`): punto de luz controlado. Su textura (`mega_dot.png`, CC0, generada por
+    script) es una estrellita en rombo de 8×8 en blanco, que se tiñe; se parece a las chispas sin ser igual. Antes
+    era un brillo redondo de 16×16, que al usuario no le gustó.
+    - No se mueve solo: se crea con `ParticleEngine.createParticle` (que devuelve la partícula) y quien lo controla lo
+      coloca cada tick (`place`) y le da color y tamaño (`look`).
+    - Al despedirlo (`dismiss`) sale con una velocidad y se apaga. Si deja de recibir `place` 3 ticks, se apaga solo.
+  - `OrbEffect` (más densa desde el 2026-12-10, el usuario la veía simple al lado de la de MSD):
+    - Capa exterior de 64 puntos (espiral de Fibonacci, radio 0,2) que gira despacio y cambia de color.
+    - Capa interior de 24 puntos más claros (radio 0,11) que gira al revés.
+    - Núcleo blanco que late, y dos anillos inclinados de 18 puntos (rosa y celeste, radio 0,34) que giran rápido en
+      sentidos opuestos; aparecen cuando la esfera está a medio formar.
+    - Crece en 16 ticks y late. Al estallar, el núcleo da un destello (0,45) y todos los puntos salen hacia fuera.
+  - `OrbRaysEffect`: rayos desde que se forma la esfera hasta que estalla (también se ven en `/megaanim test`).
+    Uno nuevo cada 3 ticks, como mucho 6 a la vez. Cada rayo es una fila de 8 puntos, blanca junto a la esfera y del
+    color del rayo en la punta, de 0,55 a 1 bloque. Se estira en 3 ticks, brilla 3 y se recoge apagándose en 5.
+  - `ShockwaveEffect`: al estallar, dos anillos de 40 puntos (uno horizontal rosa y otro vertical celeste, de cara al
+    frente del jugador) se abren de 0,2 a 2,2 bloques en 12 ticks, apagándose.
+  - `SpiralEffect`: dos espirales de 44 puntos cada una, una rosa y otra celeste (el vínculo entre entrenador y
+    Pokémon), desfasadas media vuelta.
+    - Suben 2,25 vueltas desde los pies (radio 0,85) hasta el centro del emblema (radio 0,1) en 22 ticks, dibujándose
+      como un trazo cuya punta se ve más grande.
+    - La punta de cada espiral suelta 2 chispas por tick mientras sube: deja estela.
+    - Se quedan 6 ticks y se apagan subiendo.
+  - `EmblemEffect`: piedra de puntos encima del jugador (13 × 13, separados 0,06 bloques).
+    - **Diseño propio** inspirado en la idea de las megapiedras de MSD (esfera con dos colores enroscados), sin
+      copiar ninguna textura. Por la regla de assets, **no** es el símbolo oficial de la Mega Evolución, que es de TPC.
+      Decisiones del usuario del 2026-12-10.
+    - Forma calculada (`buildShape`): borde dorado y, dentro, rosa y celeste separados por una S de yin-yang girada
+      -45°, con un brillo blanco arriba a la izquierda.
+    - Antes era una gota con una hélice; el usuario pidió rediseñarla.
+    - Los puntos salen del punto donde se juntan las espirales y se abren hasta su sitio en 10 ticks, cada uno con
+      un retraso de 0 a 5 ticks.
+    - El dibujo mira siempre a la cámara de quien lo ve (`Camera.getYRot`), sube despacio y se apaga en los últimos
+      12 de sus 52 ticks.
+  - `FinaleEffect`: la onda expansiva y las espirales a la vez y, cuando las espirales llegan arriba, el emblema.
+  - `MegaColors`: la paleta común (rosa, violeta, celeste, dorado).
+- Cuándo salen (`client.effects.MegaKeyMomentEffects`):
+  - **Esfera:** se forma 8 ticks antes del tick clave en la posición del activador (`activator_position`, que el
+    servidor manda en `PlayAnimationPayload`). Se coloca según hacia dónde mira el cuerpo (`yBodyRot`).
+  - **Carga:** mientras la animación se mantiene en el momento clave, 2 chispas por tick salen de una esfera de
+    0,9 bloques alrededor de la esfera de luz y van hacia ella.
+  - **Final:** al llegar `ReleaseHoldPayload` (el Pokémon cambió de forma), la esfera estalla: sus puntos salen hacia
+    fuera, más 40 chispas en círculo, 14 hacia arriba y la onda expansiva. Suben las dos espirales y, arriba, a 2,65 bloques de los pies,
+    se forma el emblema. Sin pausa (`/megaanim test`), el final llega en el tick clave.
+  - Quien llega durante la pausa ve la esfera y el final; quien llega después del tick clave, nada.
+  - Se cancela si la animación se corta o el jugador deja de estar cargado: la esfera se apaga, sin final.
+  - Con las chispas desactivadas en los ajustes no sale nada.
+- Las chispas se crean con `ClientLevel.addParticle`, que respeta el ajuste de partículas del jugador. Los puntos de
+  la esfera y del emblema son de tipo "siempre visible" (`FabricParticleTypes.simple(true)`), porque si faltaran
+  algunos la forma no se entendería.
+- Sin sonido propio: suena el `mega_showdown:mega` de MSD en el cambio de forma.
+
+### Ajustes con owo-lib (Fase 5.3)
+Verificado en las fuentes de owo-lib 0.12.15.4+1.21 (`ConfigAP`, `ConfigWrapper`, `Option`, `ConfigScreen`):
+- `client.config.MegaAnimConfigModel` lleva `@Config(name = "megaanim-client", wrapperName = "MegaAnimConfig")` y
+  `@Modmenu(modId = "megaanim")`.
+  - `MegaAnimConfig` está **escrita a mano**: extiende `ConfigWrapper<MegaAnimConfigModel>` y toma cada opción con
+    `optionForKey(new Option.Key("campo"))`, igual que la clase que genera el procesador `ConfigAP` de owo.
+  - Se probó primero con el procesador (`clientAnnotationProcessor`). Gradle compilaba bien, pero la extensión de
+    Java de VS Code no lo ejecuta y marcaba `MegaAnimConfig` como inexistente. Escrita a mano no hay procesador
+    que configurar.
+  - Si se añade un campo al modelo, hay que añadir su `Option` en `MegaAnimConfig`.
+  - `Option.observe` funciona siempre. `@Hook` solo hace que el procesador genere `subscribeToX`.
+  - Archivo: `config/megaanim-client.json5`. `saveOnModification` (por defecto `true`) guarda en cada cambio.
+  - `@Modmenu` registra la pantalla en `ConfigScreenProviders`. owo se la da a Mod Menu si está, y
+    `/megaanim config` la abre con `ConfigScreenProviders.get("megaanim")`.
+    - El chat se cierra justo después de ejecutar el comando (`ChatScreen.keyPressed`: `handleChatInput` y luego
+      `setScreen(null)`), así que la pantalla no puede abrirse dentro del comando.
+    - Primero se abría con `Minecraft.tell`, como hace el `/owo-config` de owo, pero en el juego no se abría.
+    - Ahora `SettingsScreenOpener` comprueba en cada tick si el chat ya no está (espera como mucho 20 ticks) y
+      entonces abre la pantalla.
+  - Claves de idioma: `text.config.megaanim-client.title`, `.option.<campo>` y `.option.<campo>.tooltip`.
+  - Opción de lista `cameraShot` (enum `CameraShot`): owo la muestra como un botón que cambia de valor
+    (`ConfigEnumButton`). Su texto sale de `.option.cameraShot.value.<valor en minúsculas>` (verificado en
+    `ConfigEnumButton.updateMessage`); el comando `/megaanim estado` usa las mismas claves.
+  - Los nombres de las tomas en los comandos son `megaanim.command.name.shot.<toma>` (`CommandNames.shots`).
+- `ClientSettings` es la única clase que usa la config: el resto del mod no ve owo.
+- Al apagar animaciones o cámara, desde el comando o desde la pantalla, `subscribeTo...` avisa y `MegaAnimClient`
+  corta lo que esté en marcha. Las chispas se comprueban al crearlas.
+- El archivo viejo `config/megaanim-client.json` (antes de owo) ya no se lee; el mod aún no está publicado.
+- Mod Menu 11.0.5 (`com.terraformersmc:modmenu`, maven.terraformersmc.com, MIT): `minecraft >= 1.21-beta.2`.
+  Solo como `modLocalRuntime` y en `suggests`.
+
+### Servidor dedicado de pruebas (Fase 5.4)
+- `runServer` usa la carpeta `run` (la misma que `runClient`), con `eula=true` (aceptada por el usuario el
+  2026-12-10) y `online-mode=false` para que entren los clientes de desarrollo sin cuenta.
+- **El Showdown de Cobblemon se caía** en `runServer`: `NoClassDefFoundError: com/ibm/icu/text/DateFormat` desde
+  GraalJS (`js-22.3.0`, `JSContextOptions`). Sin Showdown el servidor no llegaba a cargar el mundo.
+  - ICU4J es una librería de Minecraft **solo de cliente** (`mojang_minecraft_info.json`: `com.ibm.icu:icu4j:73.2`).
+  - Loom la quita del classpath de `runServer` aunque se declare (`localRuntime`) o llegue como dependencia de
+    GraalJS: no aparece en `build/loom-cache/argFiles/runServer`.
+  - `-Dfabric.debug.disableClassPathIsolation=true` **no** lo arregla (el jar no está en el classpath).
+  - Arreglo: configuración propia `serverDevRuntime` con `icu4j:73.2`, añadida a mano solo a la tarea `runServer`
+    (`tasks.named("runServer") { classpath(...) }`). No se publica ni va en el jar del mod.
+  - En un servidor real esto no es cosa nuestra: depende de cómo empaquete Cobblemon sus librerías.
+- Resultado (2026-12-10): el servidor carga el mundo (`Done`), Showdown arranca, salen `Cobblemon Mega Animations
+  cargado`, `Animaciones por activador cargadas: 8` y el aviso de `MixinCheck`, y no hay errores de clases de cliente
+  de `megaanim`. Los avisos `Error loading class: net/minecraft/client/...` son de mixins de Cobblemon y owo, no
+  nuestros.
+
 ### Animaciones exportadas de Blockbench
 Verificado con `javap` sobre playerAnimator 2.0.4+1.21.1:
 - Lee directamente el `.animation.json` que exporta Blockbench (`GeckoLibSerializer`: `animations` → `bones` →

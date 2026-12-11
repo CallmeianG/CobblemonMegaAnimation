@@ -8,5 +8,6 @@
   ],
   "animation": "megaanim:mega_bracelet",
   "duration_ticks": 60,
-  "transform_at_tick": 27
+  "transform_at_tick": 27,
+  "activator_position": [-0.5, 1.82, 0.0]
 }

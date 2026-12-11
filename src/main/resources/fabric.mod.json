@@ -8,9 +8,10 @@
     "CallmeianG"
   ],
   "contact": {
-    "sources": "https://github.com/CallmeianG/CobblemonMegaAnimations"
+    "sources": "https://github.com/CallmeianG/CobblemonMegaAnimation"
   },
   "license": "MIT",
+  "icon": "assets/megaanim/icon.png",
   "environment": "*",
   "mixins": [
     "megaanim.mixins.json",
@@ -39,6 +40,7 @@
     "playeranimator": ">=2.0.4"
   },
   "suggests": {
-    "emotecraft": "*"
+    "emotecraft": "*",
+    "modmenu": "*"
   }
 }

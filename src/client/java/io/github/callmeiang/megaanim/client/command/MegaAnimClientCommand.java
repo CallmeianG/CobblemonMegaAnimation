@@ -4,9 +4,8 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.callmeiang.megaanim.MegaAnimMod;
-import io.github.callmeiang.megaanim.client.AnimationPlayer;
 import io.github.callmeiang.megaanim.client.ClientSettings;
-import io.github.callmeiang.megaanim.client.camera.CinematicCamera;
+import io.github.callmeiang.megaanim.client.camera.CameraShot;
 import io.github.callmeiang.megaanim.network.TestAnimationRequestPayload;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -14,7 +13,6 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.network.chat.ClickEvent;
@@ -35,7 +33,9 @@ import java.util.function.Function;
  * <ul>
  *   <li>{@code activar|desactivar|estado}: animaciones de mega para este jugador.</li>
  *   <li>{@code camara activar|desactivar}: cámara cinemática para este jugador.</li>
+ *   <li>{@code camara <toma>}: elige la toma de esa cámara ({@link CameraShot}) y la enciende.</li>
  *   <li>{@code info}: lista los comandos y para qué sirven.</li>
+ *   <li>{@code config}: abre la pantalla de ajustes de owo-lib (la misma de Mod Menu, que es opcional).</li>
  *   <li>{@code test [animación]} (operadores): pide la animación al servidor con
  *       {@link TestAnimationRequestPayload}; el servidor comprueba el permiso ({@code TestAnimationHandler}).</li>
  * </ul>
@@ -60,6 +60,7 @@ public final class MegaAnimClientCommand {
 	}
 
 	public static void register() {
+		SettingsScreenOpener.register();
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			LiteralArgumentBuilder<FabricClientCommandSource> root = ClientCommandManager.literal(MegaAnimMod.MOD_ID)
 					.executes(MegaAnimClientCommand::info);
@@ -86,10 +87,19 @@ public final class MegaAnimClientCommand {
 				for (String off : disable) {
 					camera.then(localized(CommandNames::disable, off).executes(context -> setCamera(context, false)));
 				}
+				for (CameraShot shot : CameraShot.values()) {
+					Function<CommandNames, String> role = names -> names.shot(shot);
+					for (String shotName : names(languages, role)) {
+						camera.then(localized(role, shotName).executes(context -> setCameraShot(context, shot)));
+					}
+				}
 				root.then(camera);
 			}
 			for (String name : names(languages, CommandNames::info)) {
 				root.then(localized(CommandNames::info, name).executes(MegaAnimClientCommand::info));
+			}
+			for (String name : names(languages, CommandNames::config)) {
+				root.then(localized(CommandNames::config, name).executes(MegaAnimClientCommand::openSettings));
 			}
 			for (String name : names(languages, CommandNames::test)) {
 				// El permiso aquí solo oculta la opción; quien decide de verdad es el servidor.
@@ -136,24 +146,29 @@ public final class MegaAnimClientCommand {
 		return Command.SINGLE_SUCCESS;
 	}
 
+	// Al apagar algo, lo que esté en marcha lo corta el aviso de ClientSettings (ver MegaAnimClient), igual que desde
+	// la pantalla de ajustes.
 	private static int setAnimations(CommandContext<FabricClientCommandSource> context, boolean enabled) {
 		ClientSettings.setAnimationsEnabled(enabled);
-		if (!enabled) {
-			// Cortar lo que esté en marcha.
-			for (AbstractClientPlayer player : context.getSource().getWorld().players()) {
-				AnimationPlayer.stop(player);
-			}
-			CinematicCamera.stop();
-		}
 		return status(context);
 	}
 
 	private static int setCamera(CommandContext<FabricClientCommandSource> context, boolean enabled) {
 		ClientSettings.setCameraEnabled(enabled);
-		if (!enabled) {
-			CinematicCamera.stop(); // si estaba girando, se devuelve la vista ya
-		}
 		return status(context);
+	}
+
+	/** Elige la toma y, si la cámara estaba apagada, la enciende: quien elige una toma quiere verla. */
+	private static int setCameraShot(CommandContext<FabricClientCommandSource> context, CameraShot shot) {
+		ClientSettings.setCameraShot(shot);
+		ClientSettings.setCameraEnabled(true);
+		return status(context);
+	}
+
+	/** Abre la pantalla de ajustes (la misma que ofrece Mod Menu) en cuanto se cierre el chat. */
+	private static int openSettings(CommandContext<FabricClientCommandSource> context) {
+		SettingsScreenOpener.request();
+		return Command.SINGLE_SUCCESS;
 	}
 
 	private static int status(CommandContext<FabricClientCommandSource> context) {
@@ -164,6 +179,11 @@ public final class MegaAnimClientCommand {
 		source.sendFeedback(prefix().append(Component.translatable(ClientSettings.cameraEnabled()
 				? "megaanim.command.camera.on" : "megaanim.command.camera.off")
 				.withStyle(ClientSettings.cameraEnabled() ? ChatFormatting.GREEN : ChatFormatting.RED)));
+		source.sendFeedback(prefix().append(Component.translatable("megaanim.command.camera.shot",
+				shotName(ClientSettings.cameraShot()).withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.GRAY)));
+		source.sendFeedback(prefix().append(Component.translatable(ClientSettings.particlesEnabled()
+				? "megaanim.command.particles.on" : "megaanim.command.particles.off")
+				.withStyle(ClientSettings.particlesEnabled() ? ChatFormatting.GREEN : ChatFormatting.RED)));
 		return Command.SINGLE_SUCCESS;
 	}
 
@@ -177,7 +197,9 @@ public final class MegaAnimClientCommand {
 		source.sendFeedback(Component.literal("  ")
 				.append(badge(ClientSettings.animationsEnabled(), "megaanim.info.animations"))
 				.append(Component.literal("    "))
-				.append(badge(ClientSettings.cameraEnabled(), "megaanim.info.camera")));
+				.append(badge(ClientSettings.cameraEnabled(), "megaanim.info.camera"))
+				.append(Component.literal("    "))
+				.append(badge(ClientSettings.particlesEnabled(), "megaanim.info.particles")));
 		source.sendFeedback(Component.empty());
 
 		CommandNames names = CommandNames.current();
@@ -186,7 +208,9 @@ public final class MegaAnimClientCommand {
 		line(source, names.disable(), "megaanim.info.cmd.disable");
 		line(source, names.camera() + " " + names.enable(), "megaanim.info.cmd.camera_enable");
 		line(source, names.camera() + " " + names.disable(), "megaanim.info.cmd.camera_disable");
+		shotsLine(source, names);
 		line(source, names.status(), "megaanim.info.cmd.status");
+		line(source, names.config(), "megaanim.info.cmd.config");
 		line(source, names.info(), "megaanim.info.cmd.info");
 		if (isOperator(source)) {
 			source.sendFeedback(Component.empty());
@@ -230,6 +254,36 @@ public final class MegaAnimClientCommand {
 				.append(commandText)
 				.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
 				.append(Component.translatable(descriptionKey).withStyle(ChatFormatting.GRAY)));
+	}
+
+	/**
+	 * "/megaanim camara &lt;toma&gt; - explicación", y debajo cada toma con su nombre visible; al hacer clic en una, se
+	 * escribe su comando en el chat.
+	 */
+	private static void shotsLine(FabricClientCommandSource source, CommandNames names) {
+		String base = ROOT + " " + names.camera() + " ";
+		source.sendFeedback(Component.literal("   » ").withStyle(BRAND)
+				.append(Component.literal(base + "<…>").withStyle(ChatFormatting.AQUA))
+				.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
+				.append(Component.translatable("megaanim.info.cmd.camera_shot").withStyle(ChatFormatting.GRAY)));
+		MutableComponent options = Component.literal("      ");
+		CameraShot current = ClientSettings.cameraShot();
+		for (CameraShot shot : CameraShot.values()) {
+			String full = base + names.shot(shot);
+			options.append(Component.literal("[").withStyle(ChatFormatting.DARK_GRAY))
+					.append(shotName(shot).withStyle(style -> style
+							.withColor(shot == current ? ChatFormatting.GOLD : ChatFormatting.AQUA)
+							.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, full))
+							.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+									Component.literal(full).withStyle(ChatFormatting.AQUA)))))
+					.append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY));
+		}
+		source.sendFeedback(options);
+	}
+
+	/** El nombre visible de una toma; es el mismo que muestra la pantalla de ajustes. */
+	private static MutableComponent shotName(CameraShot shot) {
+		return Component.translatable("text.config.megaanim-client.option.cameraShot.value." + shot.id());
 	}
 
 	private static MutableComponent prefix() {

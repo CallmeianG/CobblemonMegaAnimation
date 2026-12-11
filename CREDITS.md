@@ -40,6 +40,8 @@ código de ninguna; solo usamos sus APIs públicas.
 | Accessories | Wisp Forest | https://github.com/wisp-forest/accessories | MIT |
 | owo-lib | glisco / Wisp Forest | https://github.com/glisco03/owo-lib | MIT |
 | Architectury API (solo entorno de desarrollo; la exige Mega Showdown) | Architectury | https://github.com/architectury/architectury | LGPL-3.0 |
+| Mod Menu (opcional para el jugador; en desarrollo, solo en el juego de pruebas) | TerraformersMC | https://github.com/TerraformersMC/ModMenu | MIT |
+| ICU4J 73.2 (solo en el servidor de pruebas, `runServer`; no se publica) | Unicode, Inc. | https://github.com/unicode-org/icu | Unicode, Inc. License Agreement (Data Files and Software), libre; texto en el `LICENSE` del jar |
 | Fabric Language Kotlin (la exige Cobblemon) | FabricMC | https://github.com/FabricMC/fabric-language-kotlin | Apache-2.0 |
 
 ## Assets
@@ -57,3 +59,7 @@ Cada asset (animación, sonido, partícula) se registra aquí con autor, fuente 
 | `assets/megaanim/player_animations/zinnia_mega_anklet.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
 | `assets/megaanim/player_animations/maxie_glasses.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
 | `assets/megaanim/player_animations/lisia_mega_tiara.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/textures/particle/mega_spark_0..3.png` (y `particles/mega_spark.json`) | CallmeianG | Obra propia: pixel art de 8×8 generado por script para este proyecto | CC0 1.0 |
+| `assets/megaanim/textures/particle/mega_dot.png` (y `particles/mega_dot.json`) | CallmeianG | Obra propia: estrellita de 8×8 generada por script para este proyecto | CC0 1.0 |
+| Dibujo del emblema (`EmblemEffect.buildShape`, se forma con partículas) | CallmeianG | Obra propia: piedra con dos colores en S, inspirada en la idea de las megapiedras sin copiar ninguna textura; no es el símbolo oficial de la Mega Evolución | CC0 1.0 |
+| `assets/megaanim/icon.png` (icono de Mod Menu) | CallmeianG | Obra propia. **Excepción a la regla de assets:** incluye una Poké Ball, marca de Nintendo / The Pokémon Company; se deja por decisión del autor (2026-12-10). Revisar antes de publicar | Por decidir (la Poké Ball no es del autor) |

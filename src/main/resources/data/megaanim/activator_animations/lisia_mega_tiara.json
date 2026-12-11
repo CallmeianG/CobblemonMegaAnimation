@@ -5,5 +5,6 @@
   "animation": "megaanim:lisia_mega_tiara",
   "duration_ticks": 60,
   "transform_at_tick": 40,
-  "hold_loop_from_tick": 32
+  "hold_loop_from_tick": 32,
+  "activator_position": [-0.15, 1.9, 0.12]
 }

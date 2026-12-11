@@ -33,15 +33,37 @@ Las animaciones se asignan a cada activador mediante archivos JSON en
 Todo va bajo `/megaanim`:
 
 - `/megaanim activar|desactivar` (cada jugador): activa o desactiva las animaciones de mega solo para ti.
-- `/megaanim camara activar|desactivar` (cada jugador): activa o desactiva la cámara que gira a tu alrededor
-  durante tu animación; la animación se sigue viendo.
-- `/megaanim estado` (cada jugador): muestra si las animaciones y la cámara están activadas.
+- `/megaanim camara activar|desactivar` (cada jugador): activa o desactiva la cámara cinemática durante tu
+  animación; la animación se sigue viendo.
+- `/megaanim camara giratoria|arriba|lateral|detras|general` (cada jugador): elige la toma de esa cámara y la activa.
+  - **Giratoria:** gira despacio delante de ti (la de siempre).
+  - **Arriba:** desde lo alto, casi en picado.
+  - **Lateral:** inclinada, delante a tu derecha.
+  - **Detrás:** sobre tu hombro derecho, mirando hacia tu Pokémon.
+  - **General:** de lado, con tu personaje y tu Pokémon a la vez: se ven tu animación y la transformación de Mega
+    Showdown juntas.
+- `/megaanim estado` (cada jugador): muestra si las animaciones, la cámara y las chispas están activadas.
+- `/megaanim ajustes` (cada jugador): abre la pantalla de ajustes.
 - `/megaanim info` (cada jugador): lista los comandos y para qué sirven.
+- `/megaanim test [animación]` (operadores): lanza la animación del activador equipado, o la indicada.
 
 Los subcomandos están en el idioma del juego y, además, siempre en inglés (`enable`, `disable`, `status`, `camera`,
-`info`, `test`). Idiomas: español (latino y de España), inglés, portugués de Brasil, ruso y chino simplificado. Si
-cambias el idioma del juego, los nombres cambian al momento, sin salir del mundo.
-- `/megaanim test [animación]` (operadores): lanza la animación del activador equipado, o la indicada.
+`config`, `info`, `test`; tomas: `orbit`, `top`, `side`, `behind`, `overview`). Idiomas: español (latino y de España), inglés, portugués de Brasil, ruso y chino
+simplificado. Si cambias el idioma del juego, los nombres cambian al momento, sin salir del mundo.
+
+## Ajustes
+
+Cada jugador decide qué ve, en `config/megaanim-client.json5` o en la pantalla de ajustes (`/megaanim ajustes`, o el
+botón del mod en [Mod Menu](https://modrinth.com/mod/modmenu), que es opcional):
+
+| Opción | Por defecto | Qué hace |
+|---|---|---|
+| Animaciones de mega | sí | Ver las animaciones, las tuyas y las de los demás. |
+| Cámara cinemática | sí | La cámara se mueve durante tu animación. |
+| Toma de cámara | Giratoria | Qué toma sigue esa cámara (ver los comandos). |
+| Chispas | sí | Esfera, rayos y chispas mientras el Pokémon se transforma; estallido, espirales y emblema al cambiar de forma. |
+
+Los cambios se aplican al momento, sin reiniciar.
 
 ## Requisitos (jugador)
 

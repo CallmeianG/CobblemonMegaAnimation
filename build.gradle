@@ -37,6 +37,18 @@ repositories {
 		name = 'Architectury'
 		url = 'https://maven.architectury.dev/'
 	}
+	// Mod Menu (TerraformersMC): solo para el entorno de pruebas
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'TerraformersMC'
+				url = 'https://maven.terraformersmc.com/releases/'
+			}
+		}
+		filter {
+			includeGroup 'com.terraformersmc'
+		}
+	}
 	// Mega Showdown no publica en un Maven propio: se usa el Maven oficial de Modrinth.
 	// Se limita al grupo "maven.modrinth" para que Gradle no le pregunte por nada más.
 	exclusiveContent {
@@ -75,8 +87,13 @@ loom {
 	}
 }
 
+configurations {
+	// Solo para runServer (ver tasks.named("runServer")).
+	serverDevRuntime
+}
+
 dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	minecraft"com.mojang:minecraft:${project.minecraft_version}"
 	// Mappings oficiales de Mojang: son los que usan Cobblemon y Mega Showdown,
 	// así los nombres coinciden al leer su código.
 	mappings loom.officialMojangMappings()
@@ -93,6 +110,7 @@ dependencies {
 	modCompileOnly "io.wispforest:accessories-fabric:${project.accessories_version}"
 	modLocalRuntime "io.wispforest:accessories-fabric:${project.accessories_version}"
 	modImplementation "io.wispforest:owo-lib:${project.owo_version}"
+	// Sin el procesador de anotaciones de owo: MegaAnimConfig está escrita a mano para que VS Code la vea.
 	// playerAnimator NO se empaqueta en nuestro jar (sin "include"): es dependencia
 	// obligatoria declarada en fabric.mod.json.
 	modImplementation "dev.kosmx.player-anim:player-animation-lib-fabric:${project.player_animator_version}"
@@ -107,6 +125,19 @@ dependencies {
 	// ni se publica como dependencia. No va en fabric.mod.json porque ya la exige Mega Showdown.
 	// (Fabric Language Kotlin, que exige Cobblemon, ya llega como dependencia transitiva de Cobblemon.)
 	modLocalRuntime "dev.architectury:architectury-fabric:${project.architectury_version}"
+	// Mod Menu: para ver la pantalla de ajustes en pruebas. Para el jugador es opcional ("suggests");
+	// la pantalla también se abre con /megaanim config.
+	modLocalRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
+	// ICU4J para runServer: ver la configuración serverDevRuntime, más abajo.
+	serverDevRuntime "com.ibm.icu:icu4j:${project.icu4j_version}"
+}
+
+// ICU4J: el Showdown de Cobblemon (GraalJS) la necesita. Minecraft la declara como librería solo de cliente,
+// y Loom la quita del classpath de runServer aunque se declare como dependencia (verificado en
+// build/loom-cache/argFiles/runServer). Sin ella Showdown se cae y el servidor no carga el mundo.
+// Se añade a mano solo a runServer. Misma versión que el cliente de Minecraft 1.21.1. No se publica.
+tasks.named("runServer") {
+	classpath(configurations.serverDevRuntime)
 }
 
 processResources {

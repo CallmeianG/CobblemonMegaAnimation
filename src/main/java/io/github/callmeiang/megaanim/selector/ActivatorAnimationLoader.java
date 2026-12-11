@@ -14,12 +14,14 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.phys.Vec3;
 
 import java.io.BufferedReader;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
@@ -35,6 +37,8 @@ public final class ActivatorAnimationLoader implements SimpleSynchronousResource
 
 	private static final int MIN_DURATION = 1;
 	private static final int MAX_DURATION = 1200;
+	/** Límite de cada coordenada de {@code activator_position}, en bloques: más lejos ya no es el cuerpo. */
+	private static final double MAX_POSITION = 3.0;
 
 	@Override
 	public ResourceLocation getFabricId() {
@@ -92,9 +96,38 @@ public final class ActivatorAnimationLoader implements SimpleSynchronousResource
 		}
 		OptionalInt transformAtTick = parseTransformAtTick(path, json, duration);
 		OptionalInt holdLoopFromTick = parseHoldLoopFromTick(path, json, transformAtTick);
+		Optional<Vec3> activatorPosition = parseActivatorPosition(path, json);
 		// Los campos desconocidos se ignoran a propósito (sitio para ampliar el formato).
 		return new ActivatorAnimation(id, List.copyOf(items), List.copyOf(tags), animation, duration, transformAtTick,
-				holdLoopFromTick);
+				holdLoopFromTick, activatorPosition);
+	}
+
+	/**
+	 * {@code activator_position} es opcional: {@code [derecha, arriba, delante]} en bloques respecto a los pies, cada
+	 * valor entre -{@value #MAX_POSITION} y {@value #MAX_POSITION}. Si está mal, se avisa y se ignora solo ese campo
+	 * (la esfera sale delante del pecho).
+	 */
+	private static Optional<Vec3> parseActivatorPosition(ResourceLocation path, JsonObject json) {
+		JsonElement element = json.get("activator_position");
+		if (element == null) {
+			return Optional.empty();
+		}
+		if (element.isJsonArray() && element.getAsJsonArray().size() == 3) {
+			double[] values = new double[3];
+			boolean valid = true;
+			for (int i = 0; i < 3; i++) {
+				JsonElement value = element.getAsJsonArray().get(i);
+				valid &= value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()
+						&& Math.abs(value.getAsDouble()) <= MAX_POSITION;
+				values[i] = valid ? value.getAsDouble() : 0;
+			}
+			if (valid) {
+				return Optional.of(new Vec3(values[0], values[1], values[2]));
+			}
+		}
+		MegaAnimMod.LOGGER.warn("{}: \"activator_position\" debe ser [derecha, arriba, delante] con números entre -{} y {}; "
+				+ "se ignora.", path, MAX_POSITION, MAX_POSITION);
+		return Optional.empty();
 	}
 
 	/**

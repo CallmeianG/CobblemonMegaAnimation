@@ -1,5 +1,6 @@
 package io.github.callmeiang.megaanim.client.mixin;
 
+import io.github.callmeiang.megaanim.client.camera.CameraShot;
 import io.github.callmeiang.megaanim.client.camera.CinematicCamera;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -17,17 +18,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * SEGUNDO MIXIN DEL PROYECTO (solo cliente). Frágil: depende de cómo coloca la cámara Minecraft.
  *
  * <p>Minecraft no tiene API para mover la cámara. Al final de {@code Camera.setup}, y solo mientras
- * {@code CinematicCamera} está activa, recoloca la cámara girada alrededor del jugador local.
- * Se aleja con la misma lógica de choque con bloques que la vista F5.</p>
+ * {@code CinematicCamera} está activa, recoloca la cámara según la toma elegida ({@link CameraShot}): mira al punto
+ * de la toma y se aleja con la misma lógica de choque con bloques que la vista F5.</p>
  *
  * <p>Sin {@code require = 0}: el objetivo es vanilla y estable en 1.21.1. Si se rompe al actualizar,
  * ver la sección 5 de {@code docs/research.md}.</p>
  */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
-
-	/** Distancia de la vista en tercera persona de Minecraft, antes de escalar y de chocar. */
-	private static final float MEGAANIM$DISTANCE = 4.0F;
 
 	@Shadow
 	protected abstract void setRotation(float yRot, float xRot);
@@ -49,12 +47,16 @@ public abstract class CameraMixin {
 		if (!CinematicCamera.isActive() || entity != Minecraft.getInstance().player) {
 			return;
 		}
-		CinematicCamera.Orbit orbit = CinematicCamera.orbit(partialTick);
+		CameraShot.Framing framing = CinematicCamera.framing(partialTick);
 		float scale = entity instanceof LivingEntity living ? living.getScale() : 1.0F;
 
 		// El orden importa: getMaxZoom usa la posición y la orientación actuales de la cámara.
-		setPosition(entity.getEyePosition(partialTick));
-		setRotation(orbit.yaw(), orbit.pitch());
-		move(-getMaxZoom(MEGAANIM$DISTANCE * scale), 0.0F, 0.0F);
+		setPosition(framing.focus());
+		setRotation(framing.yaw(), framing.pitch());
+		move(-getMaxZoom(framing.distance() * scale), 0.0F, 0.0F);
+		if (framing.shoulder() != 0.0F) {
+			// move(zoom, arriba, derecha): el tercer valor desplaza hacia la derecha de la cámara.
+			move(0.0F, 0.0F, framing.shoulder() * scale);
+		}
 	}
 }

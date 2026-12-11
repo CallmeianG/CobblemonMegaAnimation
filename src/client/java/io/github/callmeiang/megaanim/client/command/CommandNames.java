@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.callmeiang.megaanim.MegaAnimMod;
+import io.github.callmeiang.megaanim.client.camera.CameraShot;
 import net.minecraft.locale.Language;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -11,7 +12,9 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 /**
@@ -22,12 +25,30 @@ import java.util.function.Function;
  * idioma sin salir: por eso se registran los nombres de <b>todos</b> los idiomas ({@link #loadAll}) y cada uno solo
  * se ofrece mientras es el del idioma actual o el inglés ({@link #isActive}).</p>
  */
-record CommandNames(String enable, String disable, String status, String camera, String info, String test) {
+record CommandNames(String enable, String disable, String status, String camera, String info, String config,
+					String test, Map<CameraShot, String> shots) {
 
 	private static final String KEY_PREFIX = "megaanim.command.name.";
+	/** Las tomas de cámara: {@code megaanim.command.name.shot.<id de la toma>}. */
+	private static final String SHOT_PREFIX = "shot.";
 
 	/** Los nombres en inglés: siempre valen, para que una guía o un comando compartido sirvan en todo idioma. */
-	static final CommandNames ENGLISH = new CommandNames("enable", "disable", "status", "camera", "info", "test");
+	static final CommandNames ENGLISH = new CommandNames("enable", "disable", "status", "camera", "info", "config",
+			"test", englishShots());
+
+	/** @return el nombre de una toma de cámara en este idioma */
+	String shot(CameraShot shot) {
+		return shots.get(shot);
+	}
+
+	/** En inglés, el nombre de cada toma es su id ({@code orbit}, {@code top}...). */
+	private static Map<CameraShot, String> englishShots() {
+		Map<CameraShot, String> shots = new EnumMap<>(CameraShot.class);
+		for (CameraShot shot : CameraShot.values()) {
+			shots.put(shot, shot.id());
+		}
+		return shots;
+	}
 
 	/** @return los nombres en el idioma actual del juego; los que falten o no valgan, en inglés */
 	static CommandNames current() {
@@ -68,13 +89,19 @@ record CommandNames(String enable, String disable, String status, String camera,
 	}
 
 	private static CommandNames build(Function<String, String> lookup) {
+		Map<CameraShot, String> shots = new EnumMap<>(CameraShot.class);
+		for (CameraShot shot : CameraShot.values()) {
+			shots.put(shot, valid(lookup.apply(SHOT_PREFIX + shot.id()), ENGLISH.shot(shot)));
+		}
 		return new CommandNames(
 				valid(lookup.apply("enable"), ENGLISH.enable),
 				valid(lookup.apply("disable"), ENGLISH.disable),
 				valid(lookup.apply("status"), ENGLISH.status),
 				valid(lookup.apply("camera"), ENGLISH.camera),
 				valid(lookup.apply("info"), ENGLISH.info),
-				valid(lookup.apply("test"), ENGLISH.test));
+				valid(lookup.apply("config"), ENGLISH.config),
+				valid(lookup.apply("test"), ENGLISH.test),
+				Map.copyOf(shots));
 	}
 
 	/**

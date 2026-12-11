@@ -4,5 +4,6 @@
   ],
   "animation": "megaanim:maxie_glasses",
   "duration_ticks": 60,
-  "transform_at_tick": 27
+  "transform_at_tick": 27,
+  "activator_position": [0.28, 1.68, 0.3]
 }

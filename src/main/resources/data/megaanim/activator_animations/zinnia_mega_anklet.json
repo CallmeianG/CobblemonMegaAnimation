@@ -4,5 +4,6 @@
   ],
   "animation": "megaanim:zinnia_mega_anklet",
   "duration_ticks": 50,
-  "transform_at_tick": 17
+  "transform_at_tick": 17,
+  "activator_position": [0.12, 0.75, 0.32]
 }

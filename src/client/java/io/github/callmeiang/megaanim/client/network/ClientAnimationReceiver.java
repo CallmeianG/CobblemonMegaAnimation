@@ -3,6 +3,7 @@ package io.github.callmeiang.megaanim.client.network;
 import io.github.callmeiang.megaanim.client.AnimationPlayer;
 import io.github.callmeiang.megaanim.client.ClientSettings;
 import io.github.callmeiang.megaanim.client.camera.CinematicCamera;
+import io.github.callmeiang.megaanim.client.effects.MegaKeyMomentEffects;
 import io.github.callmeiang.megaanim.network.PlayAnimationPayload;
 import io.github.callmeiang.megaanim.network.ReleaseHoldPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -32,6 +33,10 @@ public final class ClientAnimationReceiver {
 			int holdTick = payload.holdAtKey() ? payload.keyTick() : -1;
 			OptionalInt duration = AnimationPlayer.play(player, payload.animation(), payload.startTick(), holdTick,
 					payload.loopFromTick());
+			if (duration.isPresent()) {
+				MegaKeyMomentEffects.started(player, payload.startTick(), payload.keyTick(), payload.holdAtKey(),
+						payload.activatorPosition());
+			}
 			// La cámara solo gira para quien se anima, y solo si la ve desde el principio. Su recorrido cuenta
 			// con la pausa prevista; si la pausa dura más, espera al final del giro hasta que acabe la animación.
 			if (duration.isPresent() && payload.startTick() == 0 && player == context.client().player
@@ -44,6 +49,7 @@ public final class ClientAnimationReceiver {
 			AbstractClientPlayer player = findPlayer(context.client(), payload.playerId());
 			if (player != null) {
 				AnimationPlayer.release(player);
+				MegaKeyMomentEffects.released(player);
 			}
 		});
 	}

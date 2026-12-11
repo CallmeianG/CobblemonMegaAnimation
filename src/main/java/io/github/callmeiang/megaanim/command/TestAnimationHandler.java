@@ -52,7 +52,7 @@ public final class TestAnimationHandler {
 		if (requested.isEmpty()) {
 			ActivatorAnimation chosen = AnimationSelector.select(ActivatorLookup.findMegaActivator(player));
 			MegaAnimNetworking.broadcast(player, chosen.animation(), chosen.durationTicks(), keyTick(chosen),
-					PlayAnimationPayload.NO_TICK, false, 0);
+					PlayAnimationPayload.NO_TICK, false, 0, chosen.activatorPosition());
 			player.sendSystemMessage(Component.translatable("megaanim.command.test.sent_selected",
 					chosen.animation().toString(), chosen.id().toString()));
 			return;
@@ -61,7 +61,8 @@ public final class TestAnimationHandler {
 		Optional<ActivatorAnimation> entry = ActivatorAnimations.findByAnimation(animation);
 		int duration = entry.map(ActivatorAnimation::durationTicks).orElse(MegaAnimNetworking.FALLBACK_DURATION_TICKS);
 		int keyTick = entry.map(TestAnimationHandler::keyTick).orElse(PlayAnimationPayload.NO_TICK);
-		MegaAnimNetworking.broadcast(player, animation, duration, keyTick, PlayAnimationPayload.NO_TICK, false, 0);
+		MegaAnimNetworking.broadcast(player, animation, duration, keyTick, PlayAnimationPayload.NO_TICK, false, 0,
+				entry.flatMap(ActivatorAnimation::activatorPosition));
 		player.sendSystemMessage(Component.translatable("megaanim.command.test.sent", animation.toString()));
 	}
 

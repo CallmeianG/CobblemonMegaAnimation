@@ -134,7 +134,7 @@ public final class MegaEvolutionDetector {
 		// Solo orienta a la cámara: la pausa real la marca el cambio de forma.
 		int expectedHold = hold ? Math.max(0, MsdMegaTiming.applyAfterTicks() - keyTick) : 0;
 		MegaAnimNetworking.broadcast(player, chosen.animation(), chosen.durationTicks(), keyTick, loopFromTick, hold,
-				expectedHold);
+				expectedHold, chosen.activatorPosition());
 		if (hold) {
 			MegaTransformWatcher.watch(player, pokemon, aspectsBefore, timeoutTicks);
 		}

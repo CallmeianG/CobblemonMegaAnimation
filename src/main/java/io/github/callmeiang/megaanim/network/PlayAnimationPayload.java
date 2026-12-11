@@ -5,7 +5,9 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -20,9 +22,12 @@ import java.util.UUID;
  * @param holdAtKey         si la animación debe esperar en el momento clave hasta que llegue un
  *                          {@link ReleaseHoldPayload} (el Pokémon terminó de transformarse)
  * @param expectedHoldTicks cuánto se espera que dure esa pausa; solo orienta a la cámara, 0 si no se sabe
+ * @param activatorPosition dónde está el activador en la pose clave ({@code activator_position}: derecha, arriba,
+ *                          delante, en bloques desde los pies); ahí se forma la esfera de luz
  */
 public record PlayAnimationPayload(UUID playerId, ResourceLocation animation, int startTick, int keyTick,
-								   int loopFromTick, boolean holdAtKey, int expectedHoldTicks)
+								   int loopFromTick, boolean holdAtKey, int expectedHoldTicks,
+								   Optional<Vec3> activatorPosition)
 		implements CustomPacketPayload {
 
 	/** Valor de {@code keyTick} o {@code loopFromTick} cuando no hay. */
@@ -31,13 +36,14 @@ public record PlayAnimationPayload(UUID playerId, ResourceLocation animation, in
 	public static final CustomPacketPayload.Type<PlayAnimationPayload> TYPE = new CustomPacketPayload.Type<>(
 			ResourceLocation.fromNamespaceAndPath(MegaAnimMod.MOD_ID, "play_animation"));
 
-	// Escrito a mano: StreamCodec.composite admite como mucho 6 campos en 1.21.1 y aquí hay 7.
+	// Escrito a mano: StreamCodec.composite admite como mucho 6 campos en 1.21.1 y aquí hay más.
 	public static final StreamCodec<RegistryFriendlyByteBuf, PlayAnimationPayload> STREAM_CODEC =
 			CustomPacketPayload.codec(PlayAnimationPayload::write, PlayAnimationPayload::read);
 
 	private static PlayAnimationPayload read(RegistryFriendlyByteBuf buf) {
 		return new PlayAnimationPayload(buf.readUUID(), buf.readResourceLocation(), buf.readVarInt(),
-				buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readVarInt());
+				buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readVarInt(),
+				buf.readOptional(b -> new Vec3(b.readFloat(), b.readFloat(), b.readFloat())));
 	}
 
 	private void write(RegistryFriendlyByteBuf buf) {
@@ -48,6 +54,11 @@ public record PlayAnimationPayload(UUID playerId, ResourceLocation animation, in
 		buf.writeVarInt(loopFromTick);
 		buf.writeBoolean(holdAtKey);
 		buf.writeVarInt(expectedHoldTicks);
+		buf.writeOptional(activatorPosition, (b, position) -> {
+			b.writeFloat((float) position.x);
+			b.writeFloat((float) position.y);
+			b.writeFloat((float) position.z);
+		});
 	}
 
 	@Override

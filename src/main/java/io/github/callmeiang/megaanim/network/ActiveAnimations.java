@@ -7,11 +7,13 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -33,17 +35,19 @@ final class ActiveAnimations {
 		private final int loopFromTick;
 		private final boolean holdAtKey;
 		private final int expectedHoldTicks;
+		private final Optional<Vec3> activatorPosition;
 		private final long startGameTime;
 		private long releaseGameTime = NOT_RELEASED;
 
 		private Entry(ResourceLocation animation, int durationTicks, int keyTick, int loopFromTick, boolean holdAtKey,
-					  int expectedHoldTicks, long startGameTime) {
+					  int expectedHoldTicks, Optional<Vec3> activatorPosition, long startGameTime) {
 			this.animation = animation;
 			this.durationTicks = durationTicks;
 			this.keyTick = keyTick;
 			this.loopFromTick = loopFromTick;
 			this.holdAtKey = holdAtKey;
 			this.expectedHoldTicks = expectedHoldTicks;
+			this.activatorPosition = activatorPosition;
 			this.startGameTime = startGameTime;
 		}
 
@@ -94,9 +98,9 @@ final class ActiveAnimations {
 
 	/** Anota que este jugador acaba de empezar una animación. */
 	static void started(ServerPlayer player, ResourceLocation animation, int durationTicks, int keyTick,
-						int loopFromTick, boolean holdAtKey, int expectedHoldTicks) {
+						int loopFromTick, boolean holdAtKey, int expectedHoldTicks, Optional<Vec3> activatorPosition) {
 		ACTIVE.put(player.getUUID(), new Entry(animation, durationTicks, keyTick, loopFromTick, holdAtKey,
-				expectedHoldTicks, gameTime(player.server)));
+				expectedHoldTicks, activatorPosition, gameTime(player.server)));
 	}
 
 	/**
@@ -126,7 +130,8 @@ final class ActiveAnimations {
 				continue;
 			}
 			MegaAnimNetworking.send(join.viewer(), new PlayAnimationPayload(join.animatedPlayerId(), entry.animation,
-					(int) tick, entry.keyTick, entry.loopFromTick, entry.holding(), entry.expectedHoldTicks));
+					(int) tick, entry.keyTick, entry.loopFromTick, entry.holding(), entry.expectedHoldTicks,
+					entry.activatorPosition));
 		}
 		PENDING.clear();
 	}

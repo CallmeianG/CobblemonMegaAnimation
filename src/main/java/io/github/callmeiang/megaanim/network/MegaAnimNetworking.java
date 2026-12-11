@@ -6,8 +6,10 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
 /** Lado servidor de la red del mod: registro de paquetes y envío. */
@@ -39,13 +41,16 @@ public final class MegaAnimNetworking {
 	 *                          {@link PlayAnimationPayload#NO_TICK} para quedarse en la pose
 	 * @param holdAtKey         quedarse en la pose de {@code keyTick} hasta {@link #releaseHold}
 	 * @param expectedHoldTicks cuánto se espera que dure esa pausa (solo orienta a la cámara)
+	 * @param activatorPosition dónde está el activador en la pose clave (para la esfera de luz), o vacío
 	 */
 	public static void broadcast(ServerPlayer player, ResourceLocation animation, int durationTicks, int keyTick,
-								 int loopFromTick, boolean holdAtKey, int expectedHoldTicks) {
+								 int loopFromTick, boolean holdAtKey, int expectedHoldTicks,
+								 Optional<Vec3> activatorPosition) {
 		boolean hold = holdAtKey && keyTick >= 0;
-		ActiveAnimations.started(player, animation, durationTicks, keyTick, loopFromTick, hold, expectedHoldTicks);
+		ActiveAnimations.started(player, animation, durationTicks, keyTick, loopFromTick, hold, expectedHoldTicks,
+				activatorPosition);
 		sendToViewers(player, new PlayAnimationPayload(player.getUUID(), animation, 0, keyTick, loopFromTick, hold,
-				expectedHoldTicks));
+				expectedHoldTicks, activatorPosition));
 	}
 
 	/** Suelta la pausa de la animación de este jugador, para que termine. Sin pausa en curso, no hace nada. */

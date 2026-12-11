@@ -4,5 +4,6 @@
   ],
   "animation": "megaanim:archie_anchor",
   "duration_ticks": 60,
-  "transform_at_tick": 32
+  "transform_at_tick": 32,
+  "activator_position": [0.0, 1.2, 0.22]
 }

@@ -1,97 +1,91 @@
 package io.github.callmeiang.megaanim.client;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import io.github.callmeiang.megaanim.MegaAnimMod;
-import net.fabricmc.loader.api.FabricLoader;
+import io.github.callmeiang.megaanim.client.camera.CameraShot;
+import io.github.callmeiang.megaanim.client.config.MegaAnimConfig;
+import io.wispforest.owo.config.ui.ConfigScreenProviders;
+import net.minecraft.client.gui.screens.Screen;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
- * Preferencias de este cliente, guardadas en {@code config/megaanim-client.json}.
- * Solo afectan a lo que ve este jugador.
+ * Preferencias de este cliente. Solo afectan a lo que ve este jugador.
+ *
+ * <p>Es la <b>única</b> clase que usa la config de owo-lib ({@code MegaAnimConfig}, generada desde
+ * {@link io.github.callmeiang.megaanim.client.config.MegaAnimConfigModel}). Se guarda en
+ * {@code config/megaanim-client.json5} cada vez que cambia una opción, desde los comandos o desde la pantalla.</p>
  */
 public final class ClientSettings {
 
-	private static final String ANIMATIONS_KEY = "animationsEnabled";
-	private static final String CAMERA_KEY = "cameraEnabled";
-
-	private static final Gson GSON = new Gson();
-
-	private static boolean animationsEnabled = true;
-	private static boolean cameraEnabled = true;
+	private static MegaAnimConfig config;
 
 	private ClientSettings() {
 	}
 
-	/** Lee el archivo. Si no existe o está mal, se usan los valores por defecto sin fallar. */
+	/** Lee el archivo, o lo crea con los valores por defecto. */
 	public static void load() {
-		Path file = file();
-		if (!Files.exists(file)) {
-			return; // primera vez: valores por defecto, no es un problema
-		}
-		try {
-			JsonObject json = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), JsonObject.class);
-			if (json == null) {
-				MegaAnimMod.LOGGER.warn("{} está vacío; se usan los valores por defecto", file);
-				return;
-			}
-			animationsEnabled = readBoolean(file, json, ANIMATIONS_KEY, animationsEnabled);
-			cameraEnabled = readBoolean(file, json, CAMERA_KEY, cameraEnabled);
-		} catch (IOException | RuntimeException e) {
-			// RuntimeException: JSON mal formado.
-			MegaAnimMod.LOGGER.warn("No se pudo leer {}; se usan los valores por defecto", file, e);
-		}
-	}
-
-	/** Una opción que falta (p. ej. un archivo de una versión anterior) se queda con su valor por defecto. */
-	private static boolean readBoolean(Path file, JsonObject json, String key, boolean fallback) {
-		JsonElement element = json.get(key);
-		if (element == null) {
-			return fallback;
-		}
-		if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isBoolean()) {
-			return element.getAsBoolean();
-		}
-		MegaAnimMod.LOGGER.warn("{} no tiene un {} válido; se usa el valor por defecto", file, key);
-		return fallback;
+		config = MegaAnimConfig.createAndLoad();
 	}
 
 	public static boolean animationsEnabled() {
-		return animationsEnabled;
+		return config.animations();
 	}
 
 	public static void setAnimationsEnabled(boolean enabled) {
-		animationsEnabled = enabled;
-		save();
+		config.animations(enabled);
 	}
 
 	/** @return si la cámara cinemática gira alrededor de este jugador durante su animación */
 	public static boolean cameraEnabled() {
-		return cameraEnabled;
+		return config.cinematicCamera();
 	}
 
 	public static void setCameraEnabled(boolean enabled) {
-		cameraEnabled = enabled;
-		save();
+		config.cinematicCamera(enabled);
 	}
 
-	private static void save() {
-		JsonObject json = new JsonObject();
-		json.addProperty(ANIMATIONS_KEY, animationsEnabled);
-		json.addProperty(CAMERA_KEY, cameraEnabled);
-		try {
-			Files.writeString(file(), GSON.toJson(json), StandardCharsets.UTF_8);
-		} catch (IOException e) {
-			MegaAnimMod.LOGGER.warn("No se pudo guardar {}; el cambio solo dura hasta cerrar el juego", file(), e);
+	/** @return qué toma sigue la cámara cinemática */
+	public static CameraShot cameraShot() {
+		CameraShot shot = config.cameraShot();
+		return shot != null ? shot : CameraShot.ORBIT;
+	}
+
+	public static void setCameraShot(CameraShot shot) {
+		config.cameraShot(shot);
+	}
+
+	/** @return si se ven las chispas del momento clave */
+	public static boolean particlesEnabled() {
+		return config.particles();
+	}
+
+	public static void setParticlesEnabled(boolean enabled) {
+		config.particles(enabled);
+	}
+
+	/** Avisa cuando cambian las animaciones, desde un comando o desde la pantalla de ajustes. */
+	public static void onAnimationsChanged(Consumer<Boolean> listener) {
+		config.subscribeToAnimations(listener);
+	}
+
+	/** Avisa cuando cambia la cámara cinemática, desde un comando o desde la pantalla de ajustes. */
+	public static void onCameraChanged(Consumer<Boolean> listener) {
+		config.subscribeToCinematicCamera(listener);
+	}
+
+	/**
+	 * @param parent pantalla a la que volver al cerrar los ajustes (puede ser {@code null})
+	 * @return la pantalla de ajustes que genera owo; vacía si owo no la tiene registrada (no debería pasar: la
+	 *         registra {@code @Modmenu} al crear la config)
+	 */
+	public static Optional<Screen> createScreen(Screen parent) {
+		Function<Screen, ? extends Screen> factory = ConfigScreenProviders.get(MegaAnimMod.MOD_ID);
+		if (factory == null) {
+			MegaAnimMod.LOGGER.warn("owo-lib no tiene la pantalla de ajustes de {}", MegaAnimMod.MOD_ID);
+			return Optional.empty();
 		}
-	}
-
-	private static Path file() {
-		return FabricLoader.getInstance().getConfigDir().resolve("megaanim-client.json");
+		return Optional.of(factory.apply(parent));
 	}
 }
