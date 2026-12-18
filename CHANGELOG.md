@@ -2,27 +2,26 @@
 
 *Español más abajo.*
 
-## Unreleased (English)
+## 1.1.0 (English)
 
-- **PvP fix:** the animation now starts only when every player in the battle has confirmed their move, not as soon as
-  you press Mega Evolution. Against wild Pokémon and NPCs nothing changes (they choose instantly).
-- **Turn queue:** if several trainers Mega Evolve in the same turn, each animation waits for its own Pokémon, in battle
-  order, instead of all playing at once.
-- **A waiting motion per accessory:** Maxie's glasses, Lysandre's ring, Archie's anchor, Diantha's charm and Lisia's
-  tiara no longer share the same little bounce while they wait; each one has its own.
-- **Better bounce for bracelets and the anklet:** the knees now bend with it, the weight shifts from foot to foot and the
-  arms follow through.
+**Update the server and all clients together.**
+
+### New
+
+- **New pixel-art effects:** rising bubble helixes, stars drawn into the orb, a ground ring, a flash and star trails.
+- **Mega Evolution symbol:** the finale now shows Mega Showdown's own Mega symbol above you.
+- **Reworked cameras:** all five shots are closer, keep moving, avoid walls and your Pokémon, and adapt to your field of
+  view.
 - **New animation for Diantha's charm:** one hand on the necklace, the other raised high.
-- **Reworked camera shots:** all five now sit closer, keep moving while waiting and pull back at the end so the Mega
-  symbol is never cut off. They avoid the Pokémon and walls, and adapt to your field of view.
-- **New pixel-art effects:** rising bubble helixes, stars drawn into the orb, a ground ring, a flash and star trails on
-  release.
-- **No more frozen pose:** if the battle ends before the Pokémon transforms (forfeit, disconnect...), the animation is
-  released right away.
-- **Mega Evolution symbol:** the finale now shows Mega Showdown's own Mega Evolution symbol (called by its id, not
-  bundled). The original emblem stays as a fallback.
-- **AAA Particles (optional):** if installed, Effekseer effects play when the orb forms and when it bursts. See
-  `docs/efectos-effekseer.md`.
+- **A waiting motion per accessory:** Maxie's glasses, Lysandre's ring, Archie's anchor, Diantha's charm and Lisia's
+  tiara each have their own.
+- **Better bounce** for bracelets and the anklet.
+
+### Fixed
+
+- **PvP:** the animation now starts only when every player has confirmed their move.
+- **PvP:** if several trainers Mega Evolve in the same turn, the animations play one after another, in battle order.
+- The pose no longer stays frozen if the battle ends before the Pokémon transforms.
 
 ## 1.0.0 (English)
 
@@ -50,27 +49,28 @@ Out of battle, Mega Evolution is only logged; there is no animation.
 
 ---
 
-## Sin publicar (Español)
+## 1.1.0 (Español)
 
-- **Arreglo en PvP:** la animación empieza solo cuando todos los jugadores de la batalla han confirmado su
-  movimiento, no en cuanto pulsas Megaevolución. Contra Pokémon salvajes y NPC no cambia nada (eligen en el acto).
-- **Cola por turnos:** si varios entrenadores megaevolucionan en el mismo turno, cada animación espera a su Pokémon, en
-  el orden de la batalla, en vez de salir todas a la vez.
-- **Un movimiento de espera por accesorio:** las gafas de Maxie, el anillo de Lysandre, el ancla de Archie, el amuleto
-  de Diantha y la tiara de Lisia ya no comparten los mismos saltitos al esperar; cada uno tiene el suyo.
-- **Mejor rebote en pulseras y tobillera:** ahora las rodillas se flexionan, el peso pasa de un pie a otro y los brazos
-  acompañan.
+**Actualiza el servidor y todos los clientes a la vez.**
+
+### Novedades
+
+- **Efectos nuevos en pixel art:** hélices de burbujas, estrellas atraídas por la esfera, anillo en el suelo, destello y
+  estelas de estrellas.
+- **Símbolo de Megaevolución:** al final aparece sobre ti el símbolo de Mega Showdown.
+- **Cámaras rehechas:** las cinco tomas están más cerca, no se paran, esquivan las paredes y a tu Pokémon, y se adaptan a
+  tu campo de visión.
 - **Animación nueva para el amuleto de Diantha:** una mano en el collar y la otra en alto.
-- **Cámaras rehechas:** las cinco tomas están más cerca, no se paran durante la espera y al final se alejan para que el
-  símbolo de la mega no salga cortado. Esquivan al Pokémon y las paredes, y se adaptan a tu campo de visión.
-- **Efectos nuevos en pixel art:** hélices de burbujas, estrellas atraídas por la esfera, anillo en el suelo, y destello
-  y estelas de estrellas al estallar.
-- **Sin pose congelada:** si la batalla termina antes de que el Pokémon se transforme (rendición, desconexión...), la
-  animación se suelta enseguida.
-- **Símbolo de Megaevolución:** el final muestra el símbolo de Mega Showdown (se llama por su id, no se incluye).
-  El emblema propio queda de respaldo.
-- **AAA Particles (opcional):** si está instalado, se lanzan efectos Effekseer cuando se forma la esfera y cuando
-  estalla. Ver `docs/efectos-effekseer.md`.
+- **Un movimiento de espera por accesorio:** las gafas de Maxie, el anillo de Lysandre, el ancla de Archie, el amuleto de
+  Diantha y la tiara de Lisia tienen cada uno el suyo.
+- **Mejor rebote** en las pulseras y la tobillera.
+
+### Arreglos
+
+- **PvP:** la animación empieza solo cuando todos los jugadores han confirmado su movimiento.
+- **PvP:** si varios entrenadores megaevolucionan en el mismo turno, las animaciones salen una detrás de otra, en el
+  orden de la batalla.
+- La pose ya no se queda congelada si la batalla termina antes de que el Pokémon se transforme.
 
 ## 1.0.0 (Español)
 

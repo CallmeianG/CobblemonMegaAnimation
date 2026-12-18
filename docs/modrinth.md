@@ -1,6 +1,7 @@
-# Ficha de Modrinth (para copiar al publicar)
+# Ficha de CurseForge y Modrinth (para copiar al publicar)
 
-Este archivo no es parte del mod: reúne lo que hay que poner en Modrinth al crear el proyecto y la versión 1.0.0.
+Este archivo no es parte del mod: reúne lo que hay que poner al crear el proyecto y la versión 1.1.0. En CurseForge, la
+clase tiene que ser **Mods** (no se puede cambiar después).
 
 ## Proyecto
 
@@ -17,12 +18,12 @@ Este archivo no es parte del mod: reúne lo que hay que poner en Modrinth al cre
 | Entorno | Cliente: obligatorio. Servidor: obligatorio. |
 | Galería | Capturas o GIF de una mega en batalla con cada toma de cámara (las haces tú) |
 
-## Versión 1.0.0
+## Versión 1.1.0
 
 | Campo | Valor |
 |---|---|
-| Archivo | `build/libs/cobblemon-mega-animations-1.0.0.jar` (no el `-sources.jar`) |
-| Número de versión | `1.0.0` |
+| Archivo | `build/libs/cobblemon-mega-animations-1.1.0.jar` (no el `-sources.jar`) |
+| Número de versión | `1.1.0` |
 | Canal | Release |
 | Cargadores | Fabric |
 | Versiones de Minecraft | 1.21.1 |
@@ -57,8 +58,8 @@ battle, with **Cobblemon: Mega Showdown**. Each activator has its own animation.
   glasses, Lisia's tiara, Zinnia's anklet, and a default one.
 - **In sync with the transformation:** the animation starts when you confirm Mega Evolution, holds its key pose and
   finishes when your Pokémon has changed form.
-- **Light effects:** an orb of light with rays forms on your activator and bursts with a shockwave; two spirals, pink
-  for the trainer and cyan for the Pokémon, rise around you and form a Mega stone emblem above your head.
+- **Light effects:** pixel-art bubbles and stars gather into an orb of light on your activator, then it bursts
+  into star trails and the Mega symbol appears above your head.
 - **Cinematic camera** with five shots: orbit, top, side, behind and overview (you and your Pokémon together).
 - **Multiplayer:** nearby players see your animation, even if they arrive halfway through.
 - **Your choice:** each player can turn animations, camera and particles on or off with `/megaanim` or the settings
@@ -86,8 +87,8 @@ batalla, con **Cobblemon: Mega Showdown**. Cada activador tiene la suya.
   gafas de Maxie, tiara de Lisia, tobillera de Zinnia y una por defecto.
 - **Sincronizada con la transformación:** empieza al confirmar la mega, se queda en su pose clave y termina cuando tu
   Pokémon ha cambiado de forma.
-- **Efectos de luz:** esfera de luz con rayos en el activador, estallido con onda expansiva, dos espirales (rosa por el
-  entrenador y celeste por el Pokémon) y un emblema con forma de megapiedra encima de tu cabeza.
+- **Efectos de luz:** burbujas y estrellas en pixel art se juntan en una esfera sobre el activador, que estalla en estelas de
+  estrellas, y el símbolo de la mega aparece encima de tu cabeza.
 - **Cámara cinemática** con cinco tomas: giratoria, arriba, lateral, detrás y general.
 - **Multijugador:** los jugadores cercanos ven tu animación.
 - **Tú decides:** cada jugador activa o desactiva animaciones, cámara y partículas con `/megaanim` o en

@@ -8,7 +8,7 @@ que hace que **el jugador** reproduzca una animación cuando uno de sus Pokémon
 La animación depende del **activador** que el jugador lleve equipado (pulsera mega, anillo,
 guante, etc.), de forma que cada activador puede tener su propio gesto.
 
-> Versión **1.0.0**. La animación se reproduce al megaevolucionar **en batalla** y depende del activador equipado:
+> Versión **1.1.0**. La animación se reproduce al megaevolucionar **en batalla** y depende del activador equipado:
 > pulseras y anillos, anillo de Lysandre, ancla de Archie, colgante de Diantha, gafas de Maxie, tiara de Lisia,
 > tobillera de Zinnia y una por defecto. Fuera de batalla la mega solo se registra en el log. Quien megaevoluciona
 > ve además una cámara cinemática, y quien entra en el alcance a mitad de la animación la ve desde donde va. Cada
@@ -41,9 +41,9 @@ Todo va bajo `/megaanim`:
   animación; la animación se sigue viendo.
 - `/megaanim camara giratoria|arriba|lateral|detras|general` (cada jugador): elige la toma de esa cámara y la activa.
   - **Giratoria:** gira despacio delante de ti (la de siempre).
-  - **Arriba:** desde lo alto, casi en picado.
-  - **Lateral:** inclinada, delante a tu derecha.
-  - **Detrás:** sobre tu hombro derecho, mirando hacia tu Pokémon.
+  - **Arriba:** desde lo alto, en diagonal.
+  - **Lateral:** de cerca, delante y a un lado.
+  - **Detrás:** sobre tu hombro, mirando hacia tu Pokémon.
   - **General:** de lado, con tu personaje y tu Pokémon a la vez: se ven tu animación y la transformación de Mega
     Showdown juntas.
 - `/megaanim estado` (cada jugador): muestra si las animaciones, la cámara y las chispas están activadas.
@@ -65,7 +65,7 @@ botón del mod en [Mod Menu](https://modrinth.com/mod/modmenu), que es opcional)
 | Animaciones de mega | sí | Ver las animaciones, las tuyas y las de los demás. |
 | Cámara cinemática | sí | La cámara se mueve durante tu animación. |
 | Toma de cámara | Giratoria | Qué toma sigue esa cámara (ver los comandos). |
-| Chispas | sí | Esfera, rayos y chispas mientras el Pokémon se transforma; estallido, espirales y emblema al cambiar de forma. |
+| Chispas | sí | Esfera, rayos y chispas mientras el Pokémon se transforma; estallido, espirales y símbolo de la mega al cambiar de forma. |
 
 Los cambios se aplican al momento, sin reiniciar.
 

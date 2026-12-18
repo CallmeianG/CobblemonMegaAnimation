@@ -1,6 +1,9 @@
 # Efectos Effekseer (AAA Particles)
 
-Con [AAA Particles](https://modrinth.com/mod/aaa-particles) instalado, la mega lanza además unos efectos hechos con
+> **El mod aún no trae ningún efecto de estos.** El enganche está listo, pero faltan los archivos `.efkefc`: instalar AAA
+> Particles no cambia nada por ahora.
+
+Con [AAA Particles](https://modrinth.com/mod/aaa-particles) instalado, la mega puede lanzar además unos efectos hechos con
 [Effekseer](https://effekseer.github.io/). Es **opcional**: sin AAA Particles, o sin los archivos, se ven solo los
 efectos propios del mod (esfera, rayos, chispas, espirales).
 
