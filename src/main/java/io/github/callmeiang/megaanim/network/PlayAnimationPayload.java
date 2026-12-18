@@ -21,7 +21,8 @@ import java.util.UUID;
  *                          quieta ({@code hold_loop_from_tick}), o {@link #NO_TICK}
  * @param holdAtKey         si la animación debe esperar en el momento clave hasta que llegue un
  *                          {@link ReleaseHoldPayload} (el Pokémon terminó de transformarse)
- * @param expectedHoldTicks cuánto se espera que dure esa pausa; solo orienta a la cámara, 0 si no se sabe
+ * @param expectedHoldTicks cuánto se espera que dure esa pausa; informativo: la cámara ya no lo usa, 0 si no se
+ *                          sabe
  * @param activatorPosition dónde está el activador en la pose clave ({@code activator_position}: derecha, arriba,
  *                          delante, en bloques desde los pies); ahí se forma la esfera de luz
  */

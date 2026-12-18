@@ -18,15 +18,15 @@ import java.util.List;
  */
 final class OrbRaysEffect {
 
-	private static final int DOTS_PER_RAY = 8;
+	private static final int DOTS_PER_RAY = 12;
 	/** Un rayo nuevo cada estos ticks. */
 	private static final int SPAWN_INTERVAL_TICKS = 3;
 	private static final int MAX_RAYS = 6;
 
 	/** Dónde empieza el rayo, un poco por fuera de la esfera. */
 	private static final double START_RADIUS = 0.24;
-	private static final double MIN_LENGTH = 0.55;
-	private static final double MAX_LENGTH = 1.0;
+	private static final double MIN_LENGTH = 0.7;
+	private static final double MAX_LENGTH = 1.3;
 
 	private static final int GROW_TICKS = 3;
 	private static final int SHINE_TICKS = 3;
@@ -119,7 +119,7 @@ final class OrbRaysEffect {
 				// Blanco junto a la esfera, color del rayo en la punta.
 				float white = 1.0F - along;
 				dot.look(Mth.lerp(white, color[0], 1.0F), Mth.lerp(white, color[1], 1.0F), Mth.lerp(white, color[2], 1.0F),
-						0.038F - 0.02F * along, opacity);
+						0.075F - 0.05F * along, opacity);
 			}
 			return true;
 		}

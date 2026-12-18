@@ -7,99 +7,145 @@ import java.util.Locale;
 
 /**
  * Tomas de la cámara cinemática. Cada una dice, en cada fotograma, a qué punto mira la cámara, desde qué ángulo y a
- * qué distancia ({@link Framing}); {@code CameraMixin} la coloca y la acerca si choca con un bloque, como la vista F5.
+ * qué distancia ({@link Framing}); {@link CinematicCamera} la ajusta y {@code CameraMixin} la coloca.
+ *
+ * <p>Todas tienen dos encuadres y pasan de uno a otro con {@link Input#finale}:</p>
+ * <ul>
+ *   <li><b>Carga</b> (0): cerca del jugador. Nunca se para: se mece despacio, porque la espera no dura siempre lo
+ *       mismo.</li>
+ *   <li><b>Final</b> (1): se aleja y sube, para que quepan de los pies del jugador al símbolo de la mega.</li>
+ * </ul>
  *
  * <p>Los ángulos son los de Minecraft: yaw 0 mira hacia +Z (sur) y 90 hacia -X (oeste); pitch positivo mira hacia
- * abajo. {@code startYaw} es hacia dónde miraba el jugador al empezar:
- * se fija al principio para que la toma no tiemble si el jugador gira.</p>
+ * abajo. {@code startYaw} es hacia dónde miraba el jugador al empezar: se fija al principio para que la toma no tiemble
+ * si el jugador gira. Las distancias están pensadas para un campo de visión de 70.</p>
  *
  * <p>El nombre de cada constante, en minúsculas, es su valor en {@code config/megaanim-client.json5} y la última parte
  * de sus claves de traducción: no se debe cambiar.</p>
  */
 public enum CameraShot {
 
-	/** De frente, girando despacio 120° alrededor del jugador (la toma original). */
+	/**
+	 * Gira despacio delante del jugador, de un lado a otro. Si tiene al Pokémon delante, gira por el costado para no
+	 * chocar con él.
+	 */
 	ORBIT {
 		@Override
 		Framing frame(Input in) {
-			float yaw = in.startYaw() + 180.0F - 60.0F + 120.0F * in.eased();
-			return new Framing(in.eye(), yaw, 12.0F, 4.0F, 0.0F);
+			float angle = in.pokemonAhead()
+					? in.side() * (68.0F + 28.0F * swing(in.ticks(), 150.0F))
+					: in.side() * 55.0F * swing(in.ticks(), 170.0F);
+			float arrive = 1.0F - Math.min(1.0F, in.ticks() / 30.0F);
+			float distance = Mth.lerp(in.finale(), 3.5F, 4.7F) + 1.2F * arrive * arrive;
+			return new Framing(in.above(Mth.lerp(in.finale(), 1.35F, 2.15F)), in.from(angle),
+					Mth.lerp(in.finale(), 10.0F, 4.0F), distance, 0.0F);
 		}
 	},
 
-	/** Desde arriba, casi en picado, con un giro corto: se ve el dibujo de las espirales y el emblema. */
+	/** Desde lo alto, en diagonal: se ven el anillo del suelo y las hélices, y el símbolo no tapa al jugador. */
 	TOP {
 		@Override
 		Framing frame(Input in) {
-			float yaw = in.startYaw() + 180.0F - 20.0F + 40.0F * in.eased();
-			float distance = Mth.lerp(in.eased(), 6.5F, 5.5F);
-			return new Framing(in.feet().add(0.0, 1.0, 0.0), yaw, 68.0F, distance, 0.0F);
+			float angle = in.side() * (35.0F + 18.0F * swing(in.ticks(), 160.0F));
+			return new Framing(in.above(Mth.lerp(in.finale(), 1.0F, 2.0F)), in.from(angle),
+					Mth.lerp(in.finale(), 50.0F, 34.0F), Mth.lerp(in.finale(), 4.4F, 5.3F), 0.0F);
 		}
 	},
 
-	/** De lado y de frente a la vez (diagonal delante-derecha), inclinada, acercándose un poco. */
+	/** Plano corto en diagonal que se acerca poco a poco; al final se aleja mirando hacia arriba. */
 	SIDE {
 		@Override
 		Framing frame(Input in) {
-			// startYaw - 135: la cámara queda delante a la derecha del jugador, mirándolo.
-			float yaw = in.startYaw() - 150.0F + 30.0F * in.eased();
-			float distance = Mth.lerp(in.eased(), 4.0F, 3.3F);
-			return new Framing(in.feet().add(0.0, 1.3, 0.0), yaw, 22.0F, distance, 0.0F);
+			float angle = in.side() * (52.0F + 7.0F * swing(in.ticks(), 140.0F));
+			float near = 2.6F + 0.7F * (float) Math.exp(-in.ticks() / 50.0F);
+			return new Framing(in.above(Mth.lerp(in.finale(), 1.4F, 2.2F)), in.from(angle),
+					Mth.lerp(in.finale(), 14.0F, -5.0F), Mth.lerp(in.finale(), near, 4.5F), 0.0F);
 		}
 	},
 
-	/** Por detrás del jugador, sobre su hombro derecho, mirando hacia su Pokémon (o hacia delante si no lo encuentra). */
+	/** Por detrás del jugador, sobre su hombro, mirando hacia su Pokémon (o hacia delante si no lo encuentra). */
 	BEHIND {
 		@Override
 		Framing frame(Input in) {
 			float yaw = in.startYaw();
 			if (in.pokemon() != null) {
-				Vec3 toPokemon = in.pokemon().subtract(in.eye());
+				Vec3 toPokemon = in.pokemon().subtract(in.feet());
 				if (toPokemon.horizontalDistanceSqr() > 0.25) {
 					yaw = yawOf(toPokemon.x, toPokemon.z);
 				}
 			}
-			float distance = Mth.lerp(in.eased(), 3.8F, 3.0F);
-			return new Framing(in.eye(), yaw, 10.0F, distance, 0.7F);
+			yaw += 5.0F * swing(in.ticks(), 150.0F);
+			return new Framing(in.above(Mth.lerp(in.finale(), 1.5F, 2.2F)), yaw, Mth.lerp(in.finale(), 9.0F, 4.0F),
+					Mth.lerp(in.finale(), 3.1F, 4.6F), in.side() * Mth.lerp(in.finale(), 0.95F, 0.6F));
 		}
 	},
 
 	/**
-	 * Plano general de lado: entran el jugador y su Pokémon a la vez, para ver la animación y la transformación de
-	 * Mega Showdown juntas. Si no encuentra al Pokémon, supone que está unos bloques delante del jugador.
+	 * Plano general de lado: entran el jugador y su Pokémon a la vez, lo más cerca que se puede sin cortar a ninguno,
+	 * para ver la animación y la transformación de Mega Showdown juntas. Si no encuentra al Pokémon, supone que está
+	 * unos bloques delante del jugador.
 	 */
 	OVERVIEW {
 		@Override
 		Framing frame(Input in) {
-			Vec3 player = in.feet().add(0.0, 1.0, 0.0);
-			Vec3 forward = Vec3.directionFromRotation(0.0F, in.startYaw());
-			Vec3 pokemon = in.pokemon() != null ? in.pokemon() : player.add(forward.scale(4.0));
-			double pokemonSize = in.pokemon() != null ? in.pokemonHeight() : 1.0;
-
-			Vec3 between = pokemon.subtract(player);
+			Vec3 feet = in.feet();
+			Vec3 pokemon = in.pokemon() != null ? in.pokemon()
+					: feet.add(Vec3.directionFromRotation(0.0F, in.startYaw()).scale(4.0));
+			Vec3 between = pokemon.subtract(feet);
 			double separation = Math.sqrt(between.horizontalDistanceSqr());
-			float yaw;
-			if (separation < 0.5) {
-				yaw = in.startYaw() + 180.0F; // encima uno del otro: de frente
-			} else {
-				// Mirar en perpendicular a la línea jugador-Pokémon, desde el lado de la derecha del jugador.
-				Vec3 right = Vec3.directionFromRotation(0.0F, in.startYaw() + 90.0F);
-				Vec3 look = new Vec3(between.z, 0.0, -between.x);
-				// La cámara queda detrás de su mirada: para que esté a la derecha, tiene que mirar hacia la izquierda.
-				if (look.dot(right) > 0.0) {
-					look = look.scale(-1.0);
-				}
-				yaw = yawOf(look.x, look.z);
-			}
-			yaw += -8.0F + 16.0F * in.eased();
-			float distance = (float) Math.max(5.0, separation * 0.8 + 3.0 + pokemonSize);
-			Vec3 focus = player.add(pokemon).scale(0.5);
-			return new Framing(focus, yaw, 18.0F, distance, 0.0F);
+			float line = separation < 0.5 ? in.startYaw() + 90.0F : yawOf(between.x, between.z);
+			float yaw = line - 90.0F * in.side() + 8.0F * swing(in.ticks(), 160.0F);
+
+			double body = Math.max(1.0, in.pokemonWidth());
+			double halfWidth = separation / 2.0 + body / 2.0 + 0.8;
+			double lowest = Math.min(0.0, between.y);
+			double highest = Math.max(Mth.lerp(in.finale(), 2.6F, 4.3F), between.y + in.pokemonHeight() + 0.5);
+			double halfHeight = (highest - lowest) / 2.0 + 0.3;
+			// 1,15 y 0,65: lo que se ve a cada lado y hacia arriba, por bloque de distancia (pantalla 16:9).
+			double distance = Math.max(halfWidth / 1.15, halfHeight / 0.65) + body / 2.0;
+			Vec3 focus = new Vec3(feet.x + between.x / 2.0, feet.y + (lowest + highest) / 2.0, feet.z + between.z / 2.0);
+			return new Framing(focus, yaw, Mth.lerp(in.finale(), 10.0F, 5.0F), (float) distance, 0.0F);
 		}
 	};
 
-	/** Datos de un fotograma. {@code pokemon} es el centro del Pokémon, o {@code null} si no se encontró. */
-	record Input(Vec3 eye, Vec3 feet, float startYaw, float eased, Vec3 pokemon, double pokemonHeight) {
+	/** El Pokémon estorba a la cámara si está delante, a menos de estos bloques. */
+	private static final double POKEMON_AHEAD_DISTANCE = 8.0;
+
+	/**
+	 * Datos de un fotograma.
+	 *
+	 * @param feet          pies del jugador
+	 * @param scale         tamaño del jugador (1 = normal)
+	 * @param startYaw      hacia dónde miraba al empezar
+	 * @param ticks         tiempo desde que empezó la toma, con fracción
+	 * @param finale        0 durante la carga, 1 en el encuadre final; en medio, la transición
+	 * @param side          lado de la cámara: 1 = derecha del jugador, -1 = izquierda (el que esté más despejado)
+	 * @param pokemon       pies del Pokémon, o {@code null} si no se encontró
+	 * @param pokemonHeight alto del Pokémon
+	 * @param pokemonWidth  ancho del Pokémon
+	 */
+	record Input(Vec3 feet, float scale, float startYaw, float ticks, float finale, int side, Vec3 pokemon,
+				 double pokemonHeight, double pokemonWidth) {
+
+		/** Punto a esa altura sobre los pies del jugador, en bloques. */
+		Vec3 above(float height) {
+			return feet.add(0.0, height * scale, 0.0);
+		}
+
+		/** Yaw con el que la cámara mira al jugador desde ese ángulo: 0 = de frente, 90 = desde su derecha. */
+		float from(float angle) {
+			return startYaw + 180.0F + angle;
+		}
+
+		boolean pokemonAhead() {
+			if (pokemon == null) {
+				return false;
+			}
+			Vec3 to = pokemon.subtract(feet);
+			double distance = Math.sqrt(to.horizontalDistanceSqr());
+			return distance < POKEMON_AHEAD_DISTANCE
+					&& to.dot(Vec3.directionFromRotation(0.0F, startYaw)) > 0.5 * distance;
+		}
 	}
 
 	/**
@@ -116,14 +162,14 @@ public enum CameraShot {
 
 	abstract Framing frame(Input in);
 
-	/** @return si la toma necesita saber dónde está el Pokémon */
-	boolean followsPokemon() {
-		return this == BEHIND || this == OVERVIEW;
-	}
-
 	/** @return el nombre de la toma en la config y en las claves de traducción */
 	public String id() {
 		return name().toLowerCase(Locale.ROOT);
+	}
+
+	/** Vaivén suave de 1 a -1 y vuelta: tarda {@code halfPeriod} ticks en cruzar y empieza parado. */
+	private static float swing(float ticks, float halfPeriod) {
+		return (float) Math.cos(Math.PI * ticks / halfPeriod);
 	}
 
 	/** Yaw de Minecraft que mira en la dirección (dx, dz): delante = (-sen yaw, cos yaw). */

@@ -23,17 +23,36 @@ public final class MegaParticles {
 	 */
 	public static final SimpleParticleType MEGA_DOT = FabricParticleTypes.simple(true);
 
+	/** Burbuja controlada, como {@link #MEGA_DOT} pero con volumen: esfera del activador y espirales. */
+	public static final SimpleParticleType MEGA_ORB = FabricParticleTypes.simple(true);
+	/** Estrella grande de cuatro puntas ({@link MegaShapeParticle}). */
+	public static final SimpleParticleType MEGA_STAR = FabricParticleTypes.simple(true);
+	/** Burbuja con volumen ({@link MegaShapeParticle}). */
+	public static final SimpleParticleType MEGA_BUBBLE = FabricParticleTypes.simple(true);
+	/** Disco macizo para los destellos ({@link MegaShapeParticle}). */
+	public static final SimpleParticleType MEGA_FLASH = FabricParticleTypes.simple(true);
+
 	private MegaParticles() {
 	}
 
 	public static void register() {
 		register("mega_spark", MEGA_SPARK);
 		register("mega_dot", MEGA_DOT);
+		register("mega_orb", MEGA_ORB);
+		register("mega_star", MEGA_STAR);
+		register("mega_bubble", MEGA_BUBBLE);
+		register("mega_flash", MEGA_FLASH);
 		ParticleFactoryRegistry registry = ParticleFactoryRegistry.getInstance();
 		registry.register(MEGA_SPARK,
 				sprites -> (type, level, x, y, z, dx, dy, dz) -> new MegaSparkParticle(level, x, y, z, dx, dy, dz, sprites));
 		registry.register(MEGA_DOT,
 				sprites -> (type, level, x, y, z, dx, dy, dz) -> new MegaDotParticle(level, x, y, z, sprites));
+		registry.register(MEGA_ORB,
+				sprites -> (type, level, x, y, z, dx, dy, dz) -> new MegaDotParticle(level, x, y, z, sprites));
+		for (SimpleParticleType shape : new SimpleParticleType[] {MEGA_STAR, MEGA_BUBBLE, MEGA_FLASH}) {
+			registry.register(shape, sprites -> (type, level, x, y, z, dx, dy, dz) ->
+					new MegaShapeParticle(level, x, y, z, dx, dy, dz, sprites));
+		}
 	}
 
 	private static void register(String name, SimpleParticleType type) {

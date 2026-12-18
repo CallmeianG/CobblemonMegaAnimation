@@ -1,0 +1,163 @@
+package io.github.callmeiang.megaanim.client;
+
+import io.github.callmeiang.megaanim.MegaAnimMod;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * Movimiento que se suma a la pose mientras la animación espera a que el Pokémon se transforme. Cada accesorio tiene
+ * el suyo; las animaciones que no estén en {@link #of} (también las de otros packs) usan {@link #BOUNCE}.
+ *
+ * <p>Aquí solo hay números: grados, píxeles y ticks. Los aplica {@link AnimationPlayer}. Todos los movimientos empiezan
+ * en cero, para que no haya un salto al llegar a la pausa.</p>
+ */
+enum HoldMotion {
+
+	/**
+	 * Pulseras y tobillera: rebote rítmico, como la guardia de los juegos de pelea clásicos. Las rodillas se flexionan
+	 * lo justo para que los pies no se hundan en el suelo, el peso pasa de un pie a otro y los brazos llegan un poco más
+	 * tarde que el cuerpo.
+	 */
+	BOUNCE {
+		@Override
+		void move(Pose pose, float ticks) {
+			float down = swell(ticks, 16.0F);
+			float late = swell(Math.max(0.0F, ticks - 2.0F), 16.0F);
+			float side = wave(ticks, 32.0F, 0.0F);
+			// Nunca estira del todo las rodillas: si no, darían un tirón en lo alto de cada rebote.
+			crouch(pose, 0.3F + 0.9F * down);
+			pose.body[Z] = 1.5F * side;
+			pose.torso[X] = 3.5F * down;
+			pose.torso[Y] = 4.0F * side;
+			pose.head[X] = 2.0F * late;
+			pose.head[Z] = -1.5F * side; // la mirada se queda nivelada
+			// Los brazos suben un poco cuando el cuerpo baja (X negativo = hacia arriba/delante).
+			pose.rightArm[X] = -6.0F * late + 2.0F * side;
+			pose.leftArm[X] = -6.0F * late - 2.0F * side;
+		}
+	},
+
+	/** Gafas de Maxie: casi quieto, calculador. Respira, se gira despacio y cada poco se recoloca las gafas. */
+	ADJUST_GLASSES {
+		@Override
+		void move(Pose pose, float ticks) {
+			float push = pulse(ticks, 56.0F, 22.0F, 14.0F);
+			pose.rightArm[X] = -12.0F * push;
+			pose.head[X] = -14.0F * push;
+			pose.torso[X] = -2.0F * swell(ticks, 56.0F);
+			pose.body[Y] = 5.0F * wave(ticks, 112.0F, 0.0F);
+		}
+	},
+
+	/** Anillo de Lysandre: el puño acumula energía y tiembla; el cuerpo aguanta el empuje, en oleadas. */
+	CHARGED_FIST {
+		@Override
+		void move(Pose pose, float ticks) {
+			float charge = swell(ticks, 44.0F);
+			pose.leftArm[X] = -4.0F * charge + 1.3F * charge * (float) Math.sin(ticks * 2.3F);
+			pose.leftArm[Y] = 1.0F * charge * (float) Math.sin(ticks * 2.9F);
+			pose.rightArm[Z] = 10.0F * charge;
+			pose.torso[X] = -4.0F * charge;
+			pose.head[X] = 6.0F * charge;
+		}
+	},
+
+	/** Collar de Archie: se mece con los brazos abiertos, como en la cubierta de un barco. */
+	SEA_SWAY {
+		@Override
+		void move(Pose pose, float ticks) {
+			pose.body[Z] = 5.0F * wave(ticks, 52.0F, 0.0F);
+			// Los brazos y la cabeza llegan un poco más tarde que el cuerpo.
+			float late = wave(ticks, 52.0F, 7.0F);
+			pose.rightArm[Z] = 9.0F * late;
+			pose.leftArm[Z] = 9.0F * late;
+			pose.head[Z] = 5.0F * late;
+		}
+	},
+
+	/** Collar de Diantha: respiración lenta, con una mano en el amuleto y la otra en alto, que se mece despacio. */
+	CALM_BREATH {
+		@Override
+		void move(Pose pose, float ticks) {
+			float breath = swell(ticks, 60.0F);
+			float drift = wave(ticks, 120.0F, 0.0F);
+			pose.torso[X] = -3.0F * breath;
+			pose.leftArm[X] = -4.0F * breath; // la mano sube con el pecho
+			pose.rightArm[X] = 5.0F * breath;
+			pose.rightArm[Z] = 6.0F * drift;
+			pose.head[X] = -4.0F * breath;
+			pose.head[Z] = 4.0F * drift;
+			pose.body[Z] = 1.5F * drift;
+		}
+	},
+
+	/** Tiara de Lisia: contoneo de escenario, girando la cintura a un lado y a otro con la cabeza ladeada. */
+	STAGE_SWAY {
+		@Override
+		void move(Pose pose, float ticks) {
+			float side = wave(ticks, 32.0F, 0.0F);
+			pose.body[Y] = 12.0F * side;
+			pose.body[Z] = 3.0F * side;
+			pose.head[Z] = -7.0F * side;
+		}
+	};
+
+	private static final int X = 0;
+	private static final int Y = 1;
+	private static final int Z = 2;
+
+	/** Lo que se suma a cada parte: giros {@code [x, y, z]} en grados y cuánto baja el cuerpo en píxeles. */
+	static final class Pose {
+		/** Todo el jugador de una pieza. */
+		final float[] body = new float[3];
+		final float[] torso = new float[3];
+		final float[] head = new float[3];
+		final float[] rightArm = new float[3];
+		final float[] leftArm = new float[3];
+		float bodyDropPixels;
+		final float[] legs = new float[3];
+		/** Flexión de las dos rodillas, en grados. */
+		float kneeBend;
+	}
+
+	/** Baja el cuerpo flexionando las rodillas, con los pies en su sitio: muslo y pantorrilla miden 6 píxeles cada uno. */
+	private static void crouch(Pose pose, float pixels) {
+		float angle = (float) Math.toDegrees(Math.acos(1.0 - pixels / 12.0));
+		pose.bodyDropPixels = pixels;
+		pose.legs[X] = -angle;
+		pose.kneeBend = 2.0F * angle;
+	}
+
+	/** @param ticks tiempo desde que empezó la espera, con fracción */
+	abstract void move(Pose pose, float ticks);
+
+	/** @return el movimiento de espera de esa animación */
+	static HoldMotion of(ResourceLocation animation) {
+		if (!animation.getNamespace().equals(MegaAnimMod.MOD_ID)) {
+			return BOUNCE;
+		}
+		return switch (animation.getPath()) {
+			case "maxie_glasses" -> ADJUST_GLASSES;
+			case "lysandre_ring" -> CHARGED_FIST;
+			case "archie_anchor" -> SEA_SWAY;
+			case "diantha_mega_charm" -> CALM_BREATH;
+			case "lisia_mega_tiara" -> STAGE_SWAY;
+			default -> BOUNCE;
+		};
+	}
+
+	/** De 0 a 1 y vuelta a 0 en cada periodo, suave. */
+	private static float swell(float ticks, float period) {
+		return (float) (1.0 - Math.cos(2.0 * Math.PI * ticks / period)) / 2.0F;
+	}
+
+	/** De -1 a 1, empezando en 0. Con retraso, se queda en 0 hasta que le toca. */
+	private static float wave(float ticks, float period, float delay) {
+		return (float) Math.sin(2.0 * Math.PI * Math.max(0.0F, ticks - delay) / period);
+	}
+
+	/** Un solo gesto de 0 a 1 y vuelta por periodo: empieza en {@code start} y dura {@code length} ticks. */
+	private static float pulse(float ticks, float period, float start, float length) {
+		float at = ticks % period - start;
+		return at <= 0.0F || at >= length ? 0.0F : swell(at, length);
+	}
+}

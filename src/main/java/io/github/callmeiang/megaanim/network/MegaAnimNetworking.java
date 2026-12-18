@@ -40,7 +40,7 @@ public final class MegaAnimNetworking {
 	 * @param loopFromTick      durante la pausa, repetir desde este tick hasta {@code keyTick}, o
 	 *                          {@link PlayAnimationPayload#NO_TICK} para quedarse en la pose
 	 * @param holdAtKey         quedarse en la pose de {@code keyTick} hasta {@link #releaseHold}
-	 * @param expectedHoldTicks cuánto se espera que dure esa pausa (solo orienta a la cámara)
+	 * @param expectedHoldTicks cuánto se espera que dure esa pausa (informativo)
 	 * @param activatorPosition dónde está el activador en la pose clave (para la esfera de luz), o vacío
 	 */
 	public static void broadcast(ServerPlayer player, ResourceLocation animation, int durationTicks, int keyTick,

@@ -10,8 +10,8 @@ import java.util.Comparator;
 import java.util.Optional;
 
 /**
- * Busca, en el cliente, al Pokémon que se está megaevolucionando, para las tomas que lo encuadran
- * ({@link CameraShot#BEHIND}, {@link CameraShot#OVERVIEW}).
+ * Busca, en el cliente, al Pokémon que se está megaevolucionando, para encuadrarlo o para no
+ * chocar con él.
  *
  * <p><b>Frágil y aproximado</b> (única clase de la cámara que usa la API de Cobblemon): el cliente no sabe de quién
  * es cada Pokémon, así que toma el Pokémon en combate ({@code PokemonEntity.isBattling()}, que lee un dato sincronizado

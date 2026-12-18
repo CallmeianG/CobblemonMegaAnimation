@@ -5,30 +5,36 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Final de la mega, cuando el Pokémon ya cambió de forma: la onda expansiva ({@link ShockwaveEffect}) sale de la
- * esfera mientras las dos espirales ({@link SpiralEffect}) suben alrededor del jugador y, cuando se juntan arriba,
- * desde ese punto se forma el emblema ({@link EmblemEffect}).
+ * Final de la mega, cuando el Pokémon ya cambió de forma: la esfera estalla ({@link BurstEffect}) mientras las dos espirales ({@link SpiralEffect}) suben alrededor del jugador y, cuando se juntan arriba,
+ * desde ese punto aparece el símbolo de Mega Showdown ({@link MsdMegaSymbol}). Si no se puede lanzar, se forma el
+ * emblema propio ({@link EmblemEffect}).
  */
 final class FinaleEffect {
 
-	private final ShockwaveEffect shockwave;
+	/** Las espirales acaban esta distancia por debajo del centro del símbolo, para no cruzarse con él. */
+	private static final double SPIRAL_GAP = 0.95;
+
+	private final BurstEffect burst;
 	private final SpiralEffect spiral;
 	private final Vec3 top;
 	private final RandomSource random;
+	/** Si ya se lanzó el símbolo (de MSD o el propio). */
+	private boolean symbolShown;
+	/** Emblema propio, solo si el de MSD no se pudo lanzar. */
 	private EmblemEffect emblem;
-	private boolean shockwaveRunning = true;
+	private boolean burstRunning = true;
 	private boolean spiralRunning = true;
 	private int age;
 
 	/**
-	 * @param feet    pies del jugador
-	 * @param top     centro del emblema
-	 * @param orb     dónde estaba la esfera
-	 * @param bodyYaw hacia dónde mira el cuerpo del jugador, en grados
+	 * @param feet  pies del jugador
+	 * @param top   centro del símbolo
+	 * @param orb   dónde estaba la esfera
+	 * @param flash si se ve el destello blanco (no en primera persona: taparía la pantalla)
 	 */
-	FinaleEffect(Minecraft client, Vec3 feet, Vec3 top, Vec3 orb, float bodyYaw, RandomSource random) {
-		this.shockwave = new ShockwaveEffect(client, orb, bodyYaw);
-		this.spiral = new SpiralEffect(feet, top);
+	FinaleEffect(Vec3 feet, Vec3 top, Vec3 orb, boolean flash, RandomSource random) {
+		this.burst = new BurstEffect(feet, top, orb, flash, random);
+		this.spiral = new SpiralEffect(feet, top.subtract(0.0, SPIRAL_GAP, 0.0));
 		this.top = top;
 		this.random = random;
 	}
@@ -36,16 +42,20 @@ final class FinaleEffect {
 	/** @return si sigue en marcha */
 	boolean tick(Minecraft client) {
 		age++;
-		if (shockwaveRunning) {
-			shockwaveRunning = shockwave.tick();
+		if (burstRunning) {
+			burstRunning = burst.tick(client);
 		}
 		if (spiralRunning) {
 			spiralRunning = spiral.tick(client);
 		}
-		if (emblem == null && age >= SpiralEffect.RISE_TICKS) {
-			emblem = new EmblemEffect(client, top, top, random);
+		if (!symbolShown && age >= SpiralEffect.RISE_TICKS) {
+			symbolShown = true;
+			// El símbolo de MSD lo dibuja Cobblemon por su cuenta: no hay que seguirlo tick a tick.
+			if (client.level == null || !MsdMegaSymbol.spawn(client.level, top)) {
+				emblem = new EmblemEffect(client, top, top, random);
+			}
 		}
 		boolean emblemRunning = emblem != null && emblem.tick(client);
-		return shockwaveRunning || spiralRunning || emblemRunning || emblem == null;
+		return burstRunning || spiralRunning || emblemRunning || !symbolShown;
 	}
 }

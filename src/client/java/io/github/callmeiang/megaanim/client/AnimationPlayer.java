@@ -39,10 +39,10 @@ public final class AnimationPlayer {
 	private static final int FALLBACK_DURATION_TICKS = 60;
 
 	/**
-	 * Pausa máxima en el momento clave si el servidor no avisa de que el Pokémon cambió de forma (65 s). Algo más
-	 * que el límite del servidor desde la elección de la mega (60 s), que incluye esperar al rival.
+	 * Pausa máxima en el momento clave si el servidor no avisa de que el Pokémon cambió de forma (45 s). Algo más
+	 * que el peor caso del servidor: 30 s desde que se cierra el turno hasta la mega, más la pausa de MSD.
 	 */
-	private static final int MAX_HOLD_TICKS = 1300;
+	private static final int MAX_HOLD_TICKS = 900;
 
 	private AnimationPlayer() {
 	}
@@ -86,7 +86,7 @@ public final class AnimationPlayer {
 		// empiezan desde 0 y no se paran.
 		IAnimation toPlay;
 		if (keyframes != null && holdTick >= 0) {
-			toPlay = new HoldAtTick(keyframes, startTick, holdTick, loopFromTick);
+			toPlay = new HoldAtTick(keyframes, HoldMotion.of(animation), startTick, holdTick, loopFromTick);
 		} else if (keyframes != null) {
 			toPlay = new KeyframeAnimationPlayer(keyframes, startTick);
 		} else {
@@ -132,24 +132,19 @@ public final class AnimationPlayer {
 	 * <ul>
 	 *   <li>Sin bucle: se queda en la pose exacta de {@code holdTick} (deja de pasarle ticks e interpolar).</li>
 	 *   <li>Con bucle ({@code loopFromTick}): repite el tramo {@code loopFromTick..holdTick}.</li>
-	 *   <li>En los dos casos suma encima un tambaleo rítmico, como la guardia de los juegos de pelea clásicos: el
-	 *       cuerpo baja y sube, el torso y la cabeza acompañan y los brazos se mecen un poco. La pose no cambia.</li>
+	 *   <li>En los dos casos suma encima el movimiento de espera del accesorio ({@link HoldMotion}).</li>
 	 * </ul>
-	 * Al soltarla, el tambaleo se apaga en unos ticks y la animación sigue hasta el final. Por seguridad se suelta
+	 * Al soltarla, ese movimiento se apaga en unos ticks y la animación sigue hasta el final. Por seguridad se suelta
 	 * sola pasados {@link #MAX_HOLD_TICKS}, por si el aviso del servidor no llega.
 	 */
 	private static final class HoldAtTick extends AbstractModifier {
 
-		/** Un rebote cada 16 ticks (0,8 s). */
-		private static final float SWAY_PERIOD_TICKS = 16.0F;
-		/** Ticks en que el tambaleo aparece al llegar a la pausa y desaparece al soltarla. */
+		/** Ticks en que el movimiento de espera aparece al llegar a la pausa y desaparece al soltarla. */
 		private static final float SWAY_RAMP_TICKS = 6.0F;
-		/** Bajada del cuerpo: 0,8 píxeles (la posición de {@code body} va en bloques: 1 bloque = 16 píxeles). */
-		private static final float BODY_DROP_BLOCKS = 0.8F / 16.0F;
-		private static final float TORSO_LEAN_RAD = (float) Math.toRadians(3.0);
-		private static final float HEAD_NOD_RAD = (float) Math.toRadians(2.0);
-		private static final float ARM_SWING_RAD = (float) Math.toRadians(4.0);
+		/** La posición de {@code body} va en bloques: 1 bloque = 16 píxeles. */
+		private static final float PIXELS_PER_BLOCK = 16.0F;
 
+		private final HoldMotion motion;
 		private final KeyframeAnimation keyframes;
 		private final int holdTick;
 		private final int loopFromTick;
@@ -157,12 +152,14 @@ public final class AnimationPlayer {
 		private boolean reachedHold;
 		private boolean released;
 		private int heldTicks;
-		/** Ticks desde que empezó la pausa; marca el ritmo del tambaleo y sigue contando mientras se apaga. */
+		/** Ticks desde que empezó la pausa; marca el ritmo del movimiento de espera y sigue contando mientras se apaga. */
 		private int swayTicks;
-		/** Intensidad del tambaleo (0 a 1); sube al llegar a la pausa y baja al soltarla. */
+		/** Intensidad del movimiento de espera (0 a 1); sube al llegar a la pausa y baja al soltarla. */
 		private float swayWeight;
 
-		private HoldAtTick(KeyframeAnimation keyframes, int startTick, int holdTick, int loopFromTick) {
+		private HoldAtTick(KeyframeAnimation keyframes, HoldMotion motion, int startTick, int holdTick,
+						   int loopFromTick) {
+			this.motion = motion;
 			this.keyframes = keyframes;
 			this.holdTick = holdTick;
 			// Un bucle solo vale si empieza antes del tick de la pausa.
@@ -231,25 +228,36 @@ public final class AnimationPlayer {
 			if (swayWeight <= 0.0F) {
 				return value;
 			}
-			double phase = 2.0 * Math.PI * (swayTicks + tickDelta) / SWAY_PERIOD_TICKS;
-			// 0 arriba, 1 abajo: baja y sube suave, sin quedarse nunca por encima de la pose.
-			float down = (float) (1.0 - Math.cos(phase)) / 2.0F * swayWeight;
+			HoldMotion.Pose pose = new HoldMotion.Pose();
+			motion.move(pose, swayTicks + tickDelta);
 			if (type == TransformType.POSITION && modelName.equals("body")) {
-				return value.add(new Vec3f(0.0F, -BODY_DROP_BLOCKS * down, 0.0F));
+				return value.add(new Vec3f(0.0F, -pose.bodyDropPixels / PIXELS_PER_BLOCK * swayWeight, 0.0F));
 			}
-			if (type == TransformType.ROTATION) {
-				switch (modelName) {
-					case "torso" -> value = value.add(new Vec3f(TORSO_LEAN_RAD * down, 0.0F, 0.0F));
-					case "head" -> value = value.add(new Vec3f(HEAD_NOD_RAD * down, 0.0F, 0.0F));
-					// Los brazos suben un poco cuando el cuerpo baja (X negativo = hacia arriba/delante).
-					case "rightArm", "leftArm" -> value = value.add(new Vec3f(-ARM_SWING_RAD * down, 0.0F, 0.0F));
-					default -> {
-					}
-				}
+			boolean leg = modelName.equals("rightLeg") || modelName.equals("leftLeg");
+			if (type == TransformType.BEND && leg) {
+				// En las flexiones, X es el eje e Y el ángulo.
+				return value.add(new Vec3f(0.0F, (float) Math.toRadians(pose.kneeBend * swayWeight), 0.0F));
 			}
-			return value;
+			if (type != TransformType.ROTATION) {
+				return value;
+			}
+			return switch (modelName) {
+				case "body" -> addDegrees(value, pose.body);
+				case "torso" -> addDegrees(value, pose.torso);
+				case "head" -> addDegrees(value, pose.head);
+				case "rightArm" -> addDegrees(value, pose.rightArm);
+				case "leftArm" -> addDegrees(value, pose.leftArm);
+				case "rightLeg", "leftLeg" -> addDegrees(value, pose.legs);
+				default -> value;
+			};
+		}
+
+		private Vec3f addDegrees(Vec3f value, float[] degrees) {
+			return value.add(new Vec3f((float) Math.toRadians(degrees[0] * swayWeight),
+					(float) Math.toRadians(degrees[1] * swayWeight), (float) Math.toRadians(degrees[2] * swayWeight)));
 		}
 	}
+
 	// El tipo de la capa lo fija registerLayer().
 	@SuppressWarnings("unchecked")
 	private static ModifierLayer<IAnimation> layerOf(AbstractClientPlayer player) {

@@ -40,6 +40,9 @@
     "owo": "*",
     "playeranimator": ">=2.0.4"
   },
+  "recommends": {
+    "aaa_particles": ">=2.2.0"
+  },
   "suggests": {
     "emotecraft": "*",
     "modmenu": "*"

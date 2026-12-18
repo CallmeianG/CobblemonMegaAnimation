@@ -118,6 +118,17 @@ dependencies {
 	// codos ni rodillas (huesos *_bend). Es solo de cliente; en el servidor Fabric no la carga.
 	// Licencia CC-BY-4.0: atribución en CREDITS.md.
 	modImplementation "io.github.kosmx.bendy-lib:bendy-lib-fabric:${project.bendy_lib_version}"
+	// AAA Particles (efectos Effekseer, .efkefc): dependencia OPCIONAL de cliente. Se compila contra ella y se carga en
+	// pruebas, pero no se empaqueta ni se exige: el jugador la instala si quiere los efectos mejorados (fabric.mod.json
+	// la pone en "recommends"). Licencia MIT: CREDITS.md.
+	modCompileOnly "maven.modrinth:aaa-particles:${project.aaa_particles_version}"
+	modLocalRuntime "maven.modrinth:aaa-particles:${project.aaa_particles_version}"
+	// AAA Particles trae Forge Config API Port dentro de su jar (jar-in-jar). En una instalación normal Fabric lo carga
+	// solo, pero en runClient no se extrae y el juego se cae (NoClassDefFoundError: IConfigSpec). Solo desarrollo.
+	modLocalRuntime "maven.modrinth:forge-config-api-port:${project.forge_config_api_port_version}"
+	// Y Forge Config API Port, a su vez, trae dentro night-config (mismo problema). Maven Central. Solo desarrollo.
+	localRuntime "com.electronwill.night-config:core:${project.night_config_version}"
+	localRuntime "com.electronwill.night-config:toml:${project.night_config_version}"
 	include "io.github.kosmx.bendy-lib:bendy-lib-fabric:${project.bendy_lib_version}"
 
 	// --- Solo para el entorno de desarrollo (runClient/runServer) ---

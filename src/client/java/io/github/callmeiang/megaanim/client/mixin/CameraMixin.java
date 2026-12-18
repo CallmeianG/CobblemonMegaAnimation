@@ -53,10 +53,7 @@ public abstract class CameraMixin {
 		// El orden importa: getMaxZoom usa la posición y la orientación actuales de la cámara.
 		setPosition(framing.focus());
 		setRotation(framing.yaw(), framing.pitch());
-		move(-getMaxZoom(framing.distance() * scale), 0.0F, 0.0F);
-		if (framing.shoulder() != 0.0F) {
-			// move(zoom, arriba, derecha): el tercer valor desplaza hacia la derecha de la cámara.
-			move(0.0F, 0.0F, framing.shoulder() * scale);
-		}
+		float distance = framing.distance() * scale;
+		move(-CinematicCamera.smoothZoom(distance, getMaxZoom(distance), partialTick), 0.0F, 0.0F);
 	}
 }

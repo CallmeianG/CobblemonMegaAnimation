@@ -1,6 +1,7 @@
 package io.github.callmeiang.megaanim.detect;
 
 import com.cobblemon.mod.common.api.Priority;
+import com.cobblemon.mod.common.api.battles.model.PokemonBattle;
 import com.cobblemon.mod.common.api.events.CobblemonEvents;
 import com.cobblemon.mod.common.api.events.battles.instruction.MegaEvolutionEvent;
 import com.cobblemon.mod.common.battles.actor.PlayerBattleActor;
@@ -12,12 +13,15 @@ import io.github.callmeiang.megaanim.network.PlayAnimationPayload;
 import io.github.callmeiang.megaanim.selector.ActivatorAnimation;
 import io.github.callmeiang.megaanim.selector.AnimationSelector;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -26,10 +30,14 @@ import java.util.UUID;
  * Punto único al que llegan las Mega Evoluciones de jugadores.
  *
  * <ul>
- *   <li>Al confirmar un ataque con el botón de mega: lo llama {@code BattleActorMixin}. La animación empieza aquí,
- *       sin esperar a que la batalla resuelva el turno.</li>
+ *   <li>Cuando el turno se cierra con una mega elegida (todos los actores confirmaron: en PvP, los dos jugadores):
+ *       lo llama {@code BattleActorMixin}. Si es la <b>única</b> mega del turno, la animación empieza aquí, sin
+ *       esperar a que la batalla lo resuelva.</li>
  *   <li>En batalla, cuando la mega ocurre: evento público {@code CobblemonEvents.MEGA_EVOLUTION}. Si la animación
- *       ya empezó al elegir, solo se registra; si no (p. ej. el mixin dejó de funcionar), empieza aquí.</li>
+ *       ya empezó al cerrarse el turno, solo se registra; si no, empieza aquí.</li>
+ *   <li><b>Cola, con varias megas en el mismo turno:</b> ninguna empieza al cerrarse el turno; cada una espera a su
+ *       evento. Cobblemon los emite de uno en uno, en el orden que decide la batalla, y Mega Showdown la pausa durante
+ *       cada transformación: el segundo evento llega cuando el primero ya terminó.</li>
  *   <li>Fuera de batalla: lo llama {@code MegaGimmickMixin}; solo se registra en el log (decisión del usuario).</li>
  * </ul>
  *
@@ -38,14 +46,24 @@ import java.util.UUID;
  */
 public final class MegaEvolutionDetector {
 
-	/** Cuánto vale una elección de mega sin que llegue el evento (60 s): luego se olvida. */
-	private static final long CHOICE_EXPIRY_TICKS = 1200;
+	/** Cuánto vale una mega confirmada sin que llegue el evento: luego se olvida. */
+	private static final long CONFIRM_EXPIRY_TICKS = MegaTransformWatcher.CONFIRM_TIMEOUT_TICKS;
 
 	/**
-	 * Pokémon (por UUID) cuya animación ya empezó al elegir la mega, con el tick de juego en que se eligió.
+	 * Pokémon (por UUID) cuya animación ya empezó al cerrarse el turno, con el tick de juego en que se cerró.
 	 * El evento de mega los consume para no relanzar la animación.
 	 */
-	private static final Map<UUID, Long> STARTED_AT_CHOICE = new HashMap<>();
+	private static final Map<UUID, Long> STARTED_AT_CONFIRM = new HashMap<>();
+
+	/** Una mega elegida en un turno recién cerrado. {@code player} es null si es de un NPC: solo cuenta para la cola. */
+	private record ConfirmedMega(PokemonBattle battle, ServerPlayer player, Pokemon pokemon, Set<String> aspectsBefore) {
+	}
+
+	/**
+	 * Megas de los turnos cerrados en este tick. Cobblemon recorre los actores uno a uno, así que con la primera aún no
+	 * se sabe si habrá más: se juntan y se miran al final del tick ({@link #startLoneMegas}).
+	 */
+	private static final List<ConfirmedMega> CONFIRMED = new ArrayList<>();
 
 	private MegaEvolutionDetector() {
 	}
@@ -56,22 +74,54 @@ public final class MegaEvolutionDetector {
 		// y poder ver después cuándo cambia de verdad (MegaTransformWatcher).
 		CobblemonEvents.MEGA_EVOLUTION.subscribe(Priority.HIGHEST, MegaEvolutionDetector::onBattleMega);
 		MegaTransformWatcher.register();
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> STARTED_AT_CHOICE.clear());
+		ServerTickEvents.END_SERVER_TICK.register(server -> startLoneMegas());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			STARTED_AT_CONFIRM.clear();
+			CONFIRMED.clear();
+		});
 	}
 
 	/**
-	 * El jugador confirmó un ataque con el botón de mega ({@code BattleActorMixin}). Empieza la animación ya; la
-	 * mega llegará cuando la batalla resuelva el turno.
+	 * Se cerró el turno y este actor había elegido la mega ({@code BattleActorMixin}): todos los actores ya
+	 * confirmaron. Se anota; al final del tick se decide si empieza ya o espera su turno.
+	 *
+	 * @param server servidor de la batalla
+	 * @param player entrenador, o null si la mega es de un NPC
 	 */
-	public static void onMegaChosen(ServerPlayer player, BattlePokemon battlePokemon) {
+	public static void onMegaConfirmed(MinecraftServer server, ServerPlayer player, BattlePokemon battlePokemon) {
 		Pokemon pokemon = battlePokemon.getEffectedPokemon();
-		Set<String> aspectsBefore = Set.copyOf(pokemon.getAspects());
-		runOnServerThread(player, () -> {
-			ActivatorAnimation chosen = select(player, pokemon, "Mega elegida", true);
-			STARTED_AT_CHOICE.put(pokemon.getUuid(), gameTime(player));
-			// Hasta que la batalla resuelva el turno puede pasar mucho (p. ej. esperar al rival): límite largo.
-			startAnimation(player, pokemon, chosen, aspectsBefore, MegaTransformWatcher.CHOICE_TIMEOUT_TICKS);
-		});
+		ConfirmedMega mega = new ConfirmedMega(battlePokemon.getActor().getBattle(), player, pokemon,
+				Set.copyOf(pokemon.getAspects()));
+		if (server.isSameThread()) {
+			CONFIRMED.add(mega);
+		} else {
+			server.execute(() -> CONFIRMED.add(mega));
+		}
+	}
+
+	/** Empieza ya las megas que son la única de su batalla en el turno. Las demás esperan a su evento, en orden. */
+	private static void startLoneMegas() {
+		if (CONFIRMED.isEmpty()) {
+			return;
+		}
+		List<ConfirmedMega> megas = List.copyOf(CONFIRMED);
+		CONFIRMED.clear();
+		for (ConfirmedMega mega : megas) {
+			ServerPlayer player = mega.player();
+			if (player == null || player.hasDisconnected()) {
+				continue;
+			}
+			long inBattle = megas.stream().filter(other -> other.battle() == mega.battle()).count();
+			if (inBattle > 1) {
+				MegaAnimMod.LOGGER.info("{} megas en el mismo turno: la de {} espera a que le toque", inBattle,
+						player.getGameProfile().getName());
+				continue;
+			}
+			ActivatorAnimation chosen = select(player, mega.pokemon(), "Mega confirmada", true);
+			STARTED_AT_CONFIRM.put(mega.pokemon().getUuid(), gameTime(player));
+			startAnimation(player, mega.pokemon(), mega.battle(), chosen, mega.aspectsBefore(),
+					MegaTransformWatcher.CONFIRM_TIMEOUT_TICKS);
+		}
 	}
 
 	private static void onBattleMega(MegaEvolutionEvent event) {
@@ -81,23 +131,26 @@ public final class MegaEvolutionDetector {
 			ServerPlayer player = actor.getEntity(); // null si el jugador se desconectó
 			if (player != null) {
 				Pokemon pokemon = battlePokemon.getEffectedPokemon();
+				PokemonBattle battle = actor.getBattle();
 				// Copia ahora, antes de que MSD toque el Pokémon y aunque luego se cambie de hilo.
 				Set<String> aspectsBefore = Set.copyOf(pokemon.getAspects());
-				runOnServerThread(player, () -> onBattleMegaApplied(player, pokemon, aspectsBefore));
+				runOnServerThread(player, () -> onBattleMegaApplied(player, pokemon, battle, aspectsBefore));
 			}
 		}
 	}
 
-	private static void onBattleMegaApplied(ServerPlayer player, Pokemon pokemon, Set<String> aspectsBefore) {
+	private static void onBattleMegaApplied(ServerPlayer player, Pokemon pokemon, PokemonBattle battle,
+											Set<String> aspectsBefore) {
+		startLoneMegas(); // por si el evento llega en el mismo tick en que se cerró el turno
 		ActivatorAnimation chosen = select(player, pokemon, "Mega", true);
-		Long chosenAt = STARTED_AT_CHOICE.remove(pokemon.getUuid());
-		if (chosenAt != null && gameTime(player) - chosenAt <= CHOICE_EXPIRY_TICKS) {
-			// La animación ya está en marcha desde la elección: ahora que la mega ocurre, el cambio de forma está
-			// cerca; el límite de espera pasa a ser el de la secuencia de MSD.
+		Long confirmedAt = STARTED_AT_CONFIRM.remove(pokemon.getUuid());
+		if (confirmedAt != null && gameTime(player) - confirmedAt <= CONFIRM_EXPIRY_TICKS) {
+			// La animación ya está en marcha desde que se cerró el turno: ahora que la mega ocurre, el cambio de forma
+			// está cerca; el límite de espera pasa a ser el de la secuencia de MSD.
 			MegaTransformWatcher.megaApplied(player);
 			return;
 		}
-		startAnimation(player, pokemon, chosen, aspectsBefore, MegaTransformWatcher.defaultTimeoutTicks());
+		startAnimation(player, pokemon, battle, chosen, aspectsBefore, MegaTransformWatcher.defaultTimeoutTicks());
 	}
 
 	/** Mega fuera de batalla ({@code MegaGimmickMixin}): solo se registra en el log, sin animación. */
@@ -123,11 +176,12 @@ public final class MegaEvolutionDetector {
 	/**
 	 * Lanza la animación ya. Si tiene momento clave, se queda en esa pose hasta que el Pokémon cambie de forma.
 	 *
+	 * @param battle        batalla de la mega; si termina antes del cambio de forma, se suelta la pose
 	 * @param aspectsBefore aspectos del Pokémon antes de la mega; con ellos se detecta cuándo cambia de forma
 	 * @param timeoutTicks  espera máxima del cambio de forma antes de soltar la pose igualmente
 	 */
-	private static void startAnimation(ServerPlayer player, Pokemon pokemon, ActivatorAnimation chosen,
-									   Set<String> aspectsBefore, int timeoutTicks) {
+	private static void startAnimation(ServerPlayer player, Pokemon pokemon, PokemonBattle battle,
+									   ActivatorAnimation chosen, Set<String> aspectsBefore, int timeoutTicks) {
 		int keyTick = chosen.transformAtTick().orElse(PlayAnimationPayload.NO_TICK);
 		int loopFromTick = chosen.holdLoopFromTick().orElse(PlayAnimationPayload.NO_TICK);
 		boolean hold = keyTick >= 0;
@@ -136,7 +190,7 @@ public final class MegaEvolutionDetector {
 		MegaAnimNetworking.broadcast(player, chosen.animation(), chosen.durationTicks(), keyTick, loopFromTick, hold,
 				expectedHold, chosen.activatorPosition());
 		if (hold) {
-			MegaTransformWatcher.watch(player, pokemon, aspectsBefore, timeoutTicks);
+			MegaTransformWatcher.watch(player, pokemon, battle, aspectsBefore, timeoutTicks);
 		}
 	}
 

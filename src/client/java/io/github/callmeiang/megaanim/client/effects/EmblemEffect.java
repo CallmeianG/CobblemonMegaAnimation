@@ -11,6 +11,9 @@ import java.util.List;
 /**
  * Emblema del final hecho de puntos ({@link MegaDotParticle}): una piedra encima del jugador.
  *
+ * <p><b>Solo de respaldo:</b> el final usa el símbolo de Mega Showdown ({@link MsdMegaSymbol}); este emblema sale
+ * únicamente si ese efecto no se puede lanzar.</p>
+ *
  * <p><b>Diseño propio</b>, inspirado en la idea de las megapiedras (una esfera con dos colores enroscados), sin copiar
  * ninguna textura ni el símbolo oficial de la Mega Evolución:</p>
  * <ul>

@@ -239,22 +239,25 @@ Otros eventos públicos de MSD (no relevantes, fuera de alcance): `DynamaxStartC
 - Sin `require = 0` (objetivo vanilla). Si se rompe al actualizar Minecraft, el cliente fallará:
   revisar con `javap` las firmas de `Camera` y cómo coloca `setup` la tercera persona.
 - Riesgo: puede chocar con las cámaras de montura de Cobblemon o con otros mods de cámara mientras dura el giro.
-- **Tomas (2026-12-10):** el mixin ya no calcula nada; pide a `CinematicCamera.framing` un `CameraShot.Framing` (punto
-  al que mirar, yaw, pitch, distancia y desplazamiento al hombro) y hace `setPosition(foco)`, `setRotation`,
-  `move(-getMaxZoom(distancia))` y, si hay hombro, `move(0, 0, hombro)`.
+- **Tomas:** el mixin no calcula nada; pide a `CinematicCamera.framing` un `CameraShot.Framing` y hace
+  `setPosition(foco)`, `setRotation` y `move(-smoothZoom(distancia, getMaxZoom(distancia)))`.
   - Verificado con `javap` en 1.21.1: `Camera.move(zoom, dy, dx)` construye `Vector3f(dx, dy, -zoom)` y lo gira con
     la rotación de la cámara, así que `dx` positivo va a la **derecha** de la cámara.
-  - El hombro se aplica después del choque con bloques: contra una pared muy cerca, la cámara puede asomarse 0,7
-    bloques dentro del bloque de al lado.
+  - `CinematicCamera` aplica antes el hombro y saca el foco de los bloques. Al chocar se acerca en el acto y vuelve a
+    alejarse poco a poco.
+  - La distancia se corrige con el campo de visión del jugador (las tomas están pensadas para 70).
+  - Al empezar se elige el lado, derecha o izquierda, con menos bloques y sin el Pokémon en medio.
+  - Dos encuadres: **carga** (se mece, nunca se para) y **final**, que empieza al soltar la pausa (o en el tick clave si
+    no la hay), tarda 22 ticks y dura 46 aunque la animación acabe antes, para que se vea el símbolo.
 - Tomas (`client.camera.CameraShot`, elegida en los ajustes o con `/megaanim camara <toma>`):
-  | Toma | Mira a | Ángulo | Distancia | Movimiento |
+  | Toma | Desde dónde | Foco (carga → final) | Pitch | Distancia |
   |---|---|---|---|---|
-  | `orbit` | ojos | de frente, pitch 12 | 4 | arco de 120° |
-  | `top` | pecho (pies + 1) | desde delante, pitch 68 | 6,5 → 5,5 | giro de 40° |
-  | `side` | pies + 1,3 | delante a la derecha (yaw inicial − 150° → − 120°), pitch 22 | 4 → 3,3 | arco de 30° |
-  | `behind` | ojos | hacia el Pokémon (o hacia delante), pitch 10, hombro derecho 0,7 | 3,8 → 3 | se acerca |
-  | `overview` | punto medio jugador-Pokémon | perpendicular a la línea entre los dos, desde la derecha del jugador, pitch 18 | máx(5; separación × 0,8 + 3 + alto del Pokémon) | arco de 16° |
-- **Buscar al Pokémon** (`client.camera.BattlePokemonLocator`, **frágil**): para `behind` y `overview`.
+  | `orbit` | de frente ±55°; con el Pokémon delante, de 40° a 96° | 1,35 → 2,15 | 10 → 4 | 3,5 → 4,7 |
+  | `top` | diagonal delantera, 17° a 53° | 1 → 2 | 50 → 34 | 4,4 → 5,3 |
+  | `side` | diagonal delantera, 45° a 59° | 1,4 → 2,2 | 14 → −5 | 3,3 → 2,6 → 4,5 |
+  | `behind` | detrás, hacia el Pokémon | 1,5 → 2,2 | 9 → 4 | 3,1 → 4,6; hombro 0,95 → 0,6 |
+  | `overview` | perpendicular a la línea jugador-Pokémon | punto medio | 10 → 5 | la justa para que quepan los dos |
+- **Buscar al Pokémon** (`client.camera.BattlePokemonLocator`, **frágil**): para todas las tomas.
   - Verificado con `javap` en Cobblemon 1.8.4: `PokemonEntity.isBattling()` lee `BATTLE_ID`, un dato sincronizado
     (`SynchedEntityData`), así que vale en el cliente. `getOwner()` **no** sirve en el cliente (usa
     `Pokemon.getOwnerEntity()`), y Cobblemon no llama a `setOwnerUUID` de vanilla.
@@ -264,22 +267,30 @@ Otros eventos públicos de MSD (no relevantes, fuera de alcance): `DynamaxStartC
   - Mejora posible si falla en combates dobles: que el servidor mande el id de la entidad en `PlayAnimationPayload`.
 
 **Tercer mixin (Fase 5): `mixin.BattleActorMixin`**
-- Qué engancha: el final (`RETURN`) de `com.cobblemon.mod.common.api.battles.model.actor.BattleActor.setActionResponses(List)`.
-  Cobblemon 1.8.4 lo llama desde `BattleSelectActionsHandler` al aceptar la elección del jugador; si la elección no
-  es válida, lanza `IllegalActionChoiceException` y no se llega al final.
-- Por qué: para que la animación empiece al confirmar el ataque con el botón de mega, sin esperar a que la batalla
-  resuelva el turno. El evento `MEGA_EVOLUTION` llega mucho después (cuando el rival ha elegido y se procesa la
-  instrucción `-mega`). Cobblemon no tiene evento público para "el jugador eligió su acción".
-- Cómo reconoce la mega:
+- Qué engancha: el principio (`HEAD`) de `com.cobblemon.mod.common.api.battles.model.actor.BattleActor.writeShowdownResponse()`.
+  En Cobblemon 1.8.4 solo lo llama `PokemonBattle.checkForInputDispatch()`, y solo cuando ningún actor tiene
+  `getMustChoose()` a `true` (y no hay capturas pendientes): es decir, cuando **todos** han confirmado. Verificado con
+  `javap` en `checkForInputDispatch`.
+- Por qué: la animación empieza al cerrarse el turno, sin esperar a que Showdown lo resuelva (`MEGA_EVOLUTION` llega
+  después). Cobblemon no tiene evento público para "todos eligieron".
+  - Antes enganchaba `setActionResponses(List)`, que se llama al confirmar **cada** jugador: en PvP la animación
+    empezaba aunque el rival aún no hubiera elegido. Corregido.
+  - Contra Pokémon salvajes y NPC la IA elige en el acto, así que se ve igual que antes.
+- Cómo reconoce la mega (al principio del método las respuestas aún están en `getResponses()`; luego se vacían):
   - una `MoveActionResponse` con `getGimmickID()` = `"mega"` (`ShowdownMoveset.Gimmick.MEGA_EVOLUTION`);
   - la respuesta `i` corresponde a `getActivePokemon().get(i).getBattlePokemon()`;
   - solo `PlayerBattleActor` (`getEntity()` → `ServerPlayer`).
-- Después, `MegaEvolutionDetector` anota el Pokémon (`STARTED_AT_CHOICE`). Cuando llega `MEGA_EVOLUTION` no relanza
+- **Cola con varias megas en el mismo turno:** `MegaEvolutionDetector` junta las del tick (`CONFIRMED`). Si una batalla
+  tiene más de una (también cuenta la de un NPC), ninguna empieza al cerrarse el turno: cada una espera a su evento
+  `MEGA_EVOLUTION`. `MegaInstruction` los emite desde `dispatchWaiting`, de uno en uno y en el orden de la batalla, y
+  MSD la pausa en cada mega. Medido en una partida: 1 s hasta el primero y 13 s más hasta el segundo.
+- Con una sola mega, `MegaEvolutionDetector` anota el Pokémon (`STARTED_AT_CONFIRM`). Cuando llega `MEGA_EVOLUTION` no relanza
   la animación: solo reinicia el límite de espera del cambio de forma (`MegaTransformWatcher.megaApplied`).
-- Límites: 60 s desde la elección (incluye esperar al rival) y, tras la mega, la pausa de MSD. El cliente se suelta
-  solo a los 65 s.
+- Límites: 30 s desde que se cierra el turno y, tras la mega, la pausa de MSD. Si la batalla termina antes
+  (`PokemonBattle.getEnded()`), la pose se suelta en el acto. El cliente se suelta solo a los 45 s.
 - `require = 0`: si Cobblemon cambia el método, no se cae nada; la animación vuelve a empezar con `MEGA_EVOLUTION`.
-  Si se rompe tras actualizar Cobblemon, revisar con `javap` `BattleActor.setActionResponses` y `MoveActionResponse`.
+  Si se rompe tras actualizar Cobblemon, revisar con `javap` `BattleActor.writeShowdownResponse`,
+  `PokemonBattle.checkForInputDispatch` y `MoveActionResponse`.
 
 **Entrar a mitad de una animación (Fase 3):** `EntityTrackingEvents.START_TRACKING` se dispara al principio de
 `ServerEntity.addPairing`, **antes** de que el cliente reciba al jugador que empieza a ver. Por eso el aviso
@@ -358,9 +369,12 @@ también con `/reload`):
   cambio de forma").
   - Si falta, la animación se reproduce seguida, sin pausa.
   - Si está mal, se avisa y se ignora solo ese campo.
-  - Durante la pausa, el cliente suma un **tambaleo** rítmico encima de la pose, como la guardia de los juegos de
-    pelea clásicos: rebote de 16 ticks; el cuerpo baja 0,8 px, el torso se inclina 3°, la cabeza 2° y los brazos
-    4°. Aparece y desaparece en 6 ticks (`AnimationPlayer.HoldAtTick`).
+  - Durante la pausa, el cliente suma encima de la pose un **movimiento de espera** propio de cada accesorio
+    (`HoldMotion`, elegido por el id de la animación). Aparece y desaparece en 6 ticks.
+    - Pulseras, tobillera y animaciones de otros packs: rebote de 16 ticks, como la guardia de los juegos de pelea.
+      Las rodillas se flexionan lo que baja el cuerpo, para que los pies no se hundan.
+    - Gafas de Maxie: se las recoloca cada 56 ticks. Anillo de Lysandre: el puño tiembla en oleadas de 44.
+    - Ancla de Archie: se mece cada 52. Amuleto de Diantha: respira cada 60. Tiara de Lisia: se contonea cada 32.
 - `hold_loop_from_tick` (opcional, Fase 5): durante la pausa, repetir el tramo `hold_loop_from_tick..transform_at_tick`
   en vez de quedarse quieta (Lisia aletea en bucle).
   - Necesita `transform_at_tick` y debe ser menor que él.
@@ -372,7 +386,7 @@ también con `/reload`):
     cabeza de 24 a 32 px; 16 px = 1 bloque) y corregidos en el juego por el usuario:
     - brazalete y `default`, muñeca izq. en alto: `[-0.5, 1.82, 0]` (bajada desde 2.0, que quedaba sobre el puño);
     - anillo de Lysandre, mano izq. al frente: `[-0.37, 1.37, 0.6]`;
-    - ancla de Archie y colgante de Diantha, pecho: `[0, 1.2, 0.22]` y `[0, 1.15, 0.22]`;
+    - ancla de Archie y colgante de Diantha, pecho: `[0, 1.2, 0.22]` y `[0, 1.2, 0.4]` (delante de la mano);
     - gafas de Maxie, lado derecho: `[0.28, 1.68, 0.3]` (en el centro quedaba dentro de la cabeza);
     - tiara de Lisia, lazo arriba a la izq.: `[-0.15, 1.9, 0.12]` (bajada desde 2.05 y adelantada);
     - tobillera de Zinnia: `[0.12, 0.75, 0.32]`. En el juego la piedra queda a la altura de la cintura en la pose

@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
  */
 final class SpiralEffect {
 
-	private static final int DOTS_PER_SPIRAL = 44;
+	private static final int DOTS_PER_SPIRAL = 30;
 	/** Vueltas completas de cada espiral de abajo arriba. */
 	private static final double TURNS = 2.25;
 	private static final double BOTTOM_RADIUS = 0.85;
@@ -22,14 +22,14 @@ final class SpiralEffect {
 	/** Ticks que tarda la punta en llegar arriba. */
 	static final int RISE_TICKS = 22;
 	/** Ticks que se quedan dibujadas tras llegar arriba, antes de apagarse. */
-	private static final int LINGER_TICKS = 6;
-	private static final int FADE_TICKS = 10;
+	private static final int LINGER_TICKS = 1;
+	private static final int FADE_TICKS = 6;
 	/** Radianes por tick del giro lento de todo el trazo. */
 	private static final double SPIN_SPEED = 0.05;
 	/** Chispas que suelta la punta de cada espiral por tick mientras sube. */
-	private static final int TRAIL_SPARKS_PER_TICK = 2;
+	private static final int TRAIL_SPARKS_PER_TICK = 1;
 
-	private static final float[][] COLORS = {MegaColors.PINK, MegaColors.CYAN};
+	private static final float[][] COLORS = {MegaColors.MAGENTA, MegaColors.CYAN};
 
 	private final MegaDotParticle[][] dots = new MegaDotParticle[2][DOTS_PER_SPIRAL];
 	private final Vec3 bottom;
@@ -38,7 +38,7 @@ final class SpiralEffect {
 
 	/**
 	 * @param bottom centro de abajo (los pies del jugador)
-	 * @param top    punto de arriba donde se juntan (el centro del emblema)
+	 * @param top    punto de arriba donde se juntan (justo debajo del símbolo)
 	 */
 	SpiralEffect(Vec3 bottom, Vec3 top) {
 		this.bottom = bottom;
@@ -64,7 +64,7 @@ final class SpiralEffect {
 				Vec3 position = pointAt(spiral, along);
 				MegaDotParticle dot = dots[spiral][i];
 				if (dot == null) {
-					dot = OrbEffect.spawn(client, position);
+					dot = OrbEffect.spawn(client, MegaParticles.MEGA_ORB, position);
 					dots[spiral][i] = dot;
 					if (dot == null) {
 						continue;
@@ -74,10 +74,10 @@ final class SpiralEffect {
 				// Los puntos cerca de la punta, más grandes: se ve el trazo avanzar.
 				float nearHead = Mth.clamp(1.0F - (head - along) * 6.0F, 0.0F, 1.0F);
 				float[] color = COLORS[spiral];
-				dot.look(color[0], color[1], color[2], 0.04F + 0.025F * nearHead, 1.0F);
+				dot.look(color[0], color[1], color[2], 0.05F + 0.05F * nearHead, 1.0F);
 			}
 			// Mientras sube, la punta suelta chispas que se quedan atrás: deja estela.
-			if (progress < 1.0F && client.level != null) {
+			if (progress < 0.7F && client.level != null) {
 				Vec3 tip = pointAt(spiral, head);
 				for (int i = 0; i < TRAIL_SPARKS_PER_TICK; i++) {
 					client.level.addParticle(MegaParticles.MEGA_SPARK, tip.x, tip.y, tip.z,

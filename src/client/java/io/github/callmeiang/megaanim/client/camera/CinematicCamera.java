@@ -8,6 +8,9 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -18,17 +21,41 @@ public final class CinematicCamera {
 
 	/** Hasta cuántos ticks se sigue buscando al Pokémon si al empezar no estaba (puede tardar en salir). */
 	private static final int SEARCH_TICKS = 40;
+	/** Lo que tarda en pasar al encuadre final: llega justo cuando aparece el símbolo. */
+	private static final int FINALE_MOVE_TICKS = 22;
+	/**
+	 * Lo que dura el final en pantalla: 22 ticks de espirales, 20 del símbolo y un respiro. Algunas animaciones acaban
+	 * antes; la cámara espera igualmente, para no perderse el símbolo.
+	 */
+	private static final int FINALE_TICKS = 46;
+	private static final int NO_FINALE = -1;
+
+	/** Campo de visión para el que están pensadas las tomas. */
+	private static final double DESIGN_FOV = 70.0;
+	/** Cuánto tarda en volver a alejarse después de que un bloque la acercara, en ticks. */
+	private static final float ZOOM_RECOVER_TICKS = 6.0F;
 
 	private static boolean active;
 	private static CameraType previousType;
 	private static LocalPlayer target;
 	private static ClientLevel targetLevel;
 	private static CameraShot shot = CameraShot.ORBIT;
-	/** El Pokémon que encuadra la toma, si la toma lo sigue y se encontró. */
+	/** El Pokémon que tiene en cuenta la toma, si se encontró. */
 	private static PokemonEntity pokemon;
+	/** Tamaño del Pokémon, suavizado: al megaevolucionar cambia de golpe. */
+	private static float pokemonHeight;
+	private static float previousPokemonHeight;
+	private static float pokemonWidth;
+	private static float previousPokemonWidth;
 	private static float startYaw;
+	private static int side;
 	private static int elapsedTicks;
 	private static int durationTicks;
+	/** Tick en el que empieza el final, o {@link #NO_FINALE} si aún no se sabe (o no habrá). */
+	private static int finaleAt;
+	/** Parte de la distancia deseada que dejan libre los bloques (0 a 1), suavizada. */
+	private static float clearance;
+	private static float clearanceTime;
 
 	private CinematicCamera() {
 	}
@@ -37,8 +64,14 @@ public final class CinematicCamera {
 		ClientTickEvents.END_CLIENT_TICK.register(CinematicCamera::tick);
 	}
 
-	/** Empieza (o reinicia) la toma elegida en los ajustes alrededor del jugador local. */
-	public static void start(int duration) {
+	/**
+	 * Empieza (o reinicia) la toma elegida en los ajustes alrededor del jugador local.
+	 *
+	 * @param duration duración de la animación, sin contar la pausa
+	 * @param keyTick  tick del momento clave, o negativo si no tiene
+	 * @param hold     si la animación espera en el momento clave hasta {@link #released}
+	 */
+	public static void start(int duration, int keyTick, boolean hold) {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null || client.level == null || duration <= 0) {
 			return;
@@ -51,11 +84,22 @@ public final class CinematicCamera {
 		target = client.player;
 		targetLevel = client.level;
 		shot = ClientSettings.cameraShot();
-		pokemon = shot.followsPokemon() ? BattlePokemonLocator.find(client.level, client.player).orElse(null) : null;
 		startYaw = client.player.getYRot();
 		elapsedTicks = 0;
 		durationTicks = duration;
+		finaleAt = hold || keyTick < 0 ? NO_FINALE : keyTick;
+		clearance = 1.0F;
+		clearanceTime = 0.0F;
+		setPokemon(BattlePokemonLocator.find(client.level, client.player).orElse(null));
+		side = clearestSide();
 		active = true;
+	}
+
+	/** El Pokémon terminó de transformarse: la cámara pasa al encuadre final. */
+	public static void released() {
+		if (active && finaleAt == NO_FINALE) {
+			finaleAt = elapsedTicks;
+		}
 	}
 
 	/** Corta la toma y devuelve la vista anterior, salvo que el jugador la haya cambiado con F5. */
@@ -79,19 +123,91 @@ public final class CinematicCamera {
 		return active && Minecraft.getInstance().options.getCameraType() == CameraType.THIRD_PERSON_FRONT;
 	}
 
-	/** @return dónde va la cámara en este fotograma, arrancando y frenando suave */
+	/** @return dónde va la cámara en este fotograma, con el foco ya fuera de los bloques */
 	public static CameraShot.Framing framing(float partialTick) {
-		float progress = Math.min((elapsedTicks + partialTick) / durationTicks, 1.0F);
-		// Curva seno de entrada y salida: sin tirones al empezar ni al terminar.
-		float eased = (1.0F - (float) Math.cos(Math.PI * progress)) / 2.0F;
-		Vec3 pokemonCenter = null;
-		double pokemonHeight = 0.0;
-		if (pokemon != null) {
-			pokemonHeight = pokemon.getBbHeight();
-			pokemonCenter = pokemon.getPosition(partialTick).add(0.0, pokemonHeight / 2.0, 0.0);
+		float ticks = elapsedTicks + partialTick;
+		float finale = finaleAt == NO_FINALE ? 0.0F : Mth.clamp((ticks - finaleAt) / FINALE_MOVE_TICKS, 0.0F, 1.0F);
+		return place(shot.frame(input(partialTick, ticks, (float) Mth.smoothstep(finale), side)));
+	}
+
+	/**
+	 * Suaviza los choques con bloques: se acerca en el acto, para no atravesarlos, pero vuelve a alejarse poco a poco.
+	 *
+	 * @param wanted distancia de la toma
+	 * @param free   distancia que dejan libre los bloques
+	 * @return distancia que se usa en este fotograma
+	 */
+	public static float smoothZoom(float wanted, float free, float partialTick) {
+		float now = elapsedTicks + partialTick;
+		float passed = Math.max(0.0F, now - clearanceTime);
+		clearanceTime = now;
+		float ratio = wanted <= 0.0F ? 1.0F : Math.min(1.0F, free / wanted);
+		clearance = ratio <= clearance ? ratio
+				: ratio + (clearance - ratio) * (float) Math.exp(-passed / ZOOM_RECOVER_TICKS);
+		return wanted * clearance;
+	}
+
+	private static CameraShot.Input input(float partialTick, float ticks, float finale, int cameraSide) {
+		return new CameraShot.Input(target.getPosition(partialTick), target.getScale(), startYaw, ticks, finale,
+				cameraSide, pokemon == null ? null : pokemon.getPosition(partialTick),
+				Mth.lerp(partialTick, previousPokemonHeight, pokemonHeight),
+				Mth.lerp(partialTick, previousPokemonWidth, pokemonWidth));
+	}
+
+	/** Aplica el hombro y el campo de visión del jugador, y saca el foco de los bloques (techos bajos, paredes). */
+	private static CameraShot.Framing place(CameraShot.Framing wanted) {
+		Vec3 right = Vec3.directionFromRotation(0.0F, wanted.yaw() + 90.0F);
+		Vec3 chest = target.getPosition(1.0F).add(0.0, target.getBbHeight() * 0.6, 0.0);
+		Vec3 focus = clip(chest, wanted.focus());
+		focus = clip(focus, focus.add(right.scale(wanted.shoulder() * target.getScale())));
+		return new CameraShot.Framing(focus, wanted.yaw(), wanted.pitch(), wanted.distance() * fovFactor(), 0.0F);
+	}
+
+	/** Con un campo de visión amplio todo se ve más pequeño: hay que acercarse, y al revés. */
+	private static float fovFactor() {
+		double fov = Minecraft.getInstance().options.fov().get();
+		double factor = Math.tan(Math.toRadians(DESIGN_FOV / 2.0)) / Math.tan(Math.toRadians(fov / 2.0));
+		return (float) Mth.clamp(factor, 0.6, 1.6);
+	}
+
+	/** @return el punto más lejano del recorrido antes de un bloque, con un pequeño margen */
+	private static Vec3 clip(Vec3 from, Vec3 to) {
+		HitResult hit = targetLevel.clip(
+				new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, target));
+		if (hit.getType() == HitResult.Type.MISS) {
+			return to;
 		}
-		return shot.frame(new CameraShot.Input(target.getEyePosition(partialTick), target.getPosition(partialTick),
-				startYaw, eased, pokemonCenter, pokemonHeight));
+		double length = from.distanceTo(to);
+		double free = Math.max(0.0, hit.getLocation().distanceTo(from) - 0.25);
+		return length < 1.0E-4 ? from : from.lerp(to, free / length);
+	}
+
+	/** Elige el lado con menos bloques y sin el Pokémon en medio; si empatan, la derecha del jugador. */
+	private static int clearestSide() {
+		return openness(1) + 0.1 >= openness(-1) ? 1 : -1;
+	}
+
+	private static double openness(int cameraSide) {
+		double total = 0.0;
+		float[][] moments = {{0.0F, 0.0F}, {75.0F, 0.0F}, {120.0F, 1.0F}};
+		for (float[] moment : moments) {
+			CameraShot.Framing framing = place(shot.frame(input(1.0F, moment[0], moment[1], cameraSide)));
+			Vec3 camera = framing.focus().subtract(
+					Vec3.directionFromRotation(framing.pitch(), framing.yaw()).scale(framing.distance()));
+			total += clip(framing.focus(), camera).distanceTo(framing.focus()) / Math.max(0.1F, framing.distance());
+			if (pokemon != null && pokemon.getBoundingBox().inflate(0.5).contains(camera)) {
+				total -= 1.0;
+			}
+		}
+		return total;
+	}
+
+	private static void setPokemon(PokemonEntity found) {
+		pokemon = found;
+		if (found != null) {
+			pokemonHeight = previousPokemonHeight = found.getBbHeight();
+			pokemonWidth = previousPokemonWidth = found.getBbWidth();
+		}
 	}
 
 	private static void tick(Minecraft client) {
@@ -104,16 +220,24 @@ public final class CinematicCamera {
 			return;
 		}
 		// Si el Pokémon desaparece (o aún no había salido), se vuelve a buscar un rato.
-		if (shot.followsPokemon() && (pokemon == null || pokemon.isRemoved()) && elapsedTicks < SEARCH_TICKS) {
-			pokemon = BattlePokemonLocator.find(client.level, target).orElse(null);
+		if ((pokemon == null || pokemon.isRemoved()) && elapsedTicks < SEARCH_TICKS) {
+			setPokemon(BattlePokemonLocator.find(client.level, target).orElse(null));
 		}
 		// En pausa la animación no avanza, así que la cámara tampoco.
-		if (!client.isPaused()) {
-			elapsedTicks++;
+		if (client.isPaused()) {
+			return;
 		}
-		// Si la animación sigue (su pausa en el momento clave duró más de lo previsto), la cámara espera
-		// quieta al final de su recorrido hasta que acabe.
-		if (elapsedTicks >= durationTicks && !AnimationPlayer.isPlaying(target)) {
+		elapsedTicks++;
+		if (pokemon != null) {
+			previousPokemonHeight = pokemonHeight;
+			previousPokemonWidth = pokemonWidth;
+			pokemonHeight = Mth.lerp(0.15F, pokemonHeight, pokemon.getBbHeight());
+			pokemonWidth = Mth.lerp(0.15F, pokemonWidth, pokemon.getBbWidth());
+		}
+		// Sin partículas no hay símbolo que esperar.
+		boolean showingFinale = finaleAt != NO_FINALE && ClientSettings.particlesEnabled()
+				&& elapsedTicks < finaleAt + FINALE_TICKS;
+		if (elapsedTicks >= durationTicks && !AnimationPlayer.isPlaying(target) && !showingFinale) {
 			stop();
 		}
 	}

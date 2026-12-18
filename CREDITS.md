@@ -27,6 +27,16 @@ Ninguno de ellos se empaqueta dentro de nuestro jar salvo que se indique lo cont
 - **Distribución:** **SÍ se incluye** dentro de nuestro jar (jar-in-jar de Fabric), sin cambios, para que todos
   los jugadores vean los codos sin instalar nada. Es solo de cliente.
 
+### AAA Particles
+- **Autor:** ChloePrime
+- **Fuente:** https://github.com/ChloePrime/AAAParticles (Modrinth: https://modrinth.com/mod/aaa-particles)
+- **Licencia:** MIT (Copyright (c) 2024-present ChloePrime)
+- **Versión usada:** `maven.modrinth:aaa-particles:fabric-1.21.1-2.2.3` desde el Maven de Modrinth
+- **Uso:** reproducir los efectos Effekseer (`.efkefc`) del mod en el cliente. Solo se accede a ella a través de
+  `AaaEffectsImpl`.
+- **Distribución:** NO se incluye en nuestro jar. Es **opcional** ("recommends" en `fabric.mod.json`): sin ella el
+  mod funciona igual, con sus efectos propios.
+
 ## Dependencias de las que dependemos (no incluidas en el jar)
 
 Se listan para que quede claro qué se necesita y bajo qué licencia está cada una. No copiamos
@@ -61,5 +71,7 @@ Cada asset (animación, sonido, partícula) se registra aquí con autor, fuente 
 | `assets/megaanim/player_animations/lisia_mega_tiara.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
 | `assets/megaanim/textures/particle/mega_spark_0..3.png` (y `particles/mega_spark.json`) | CallmeianG | Obra propia: pixel art de 8×8 generado por script para este proyecto | CC0 1.0 |
 | `assets/megaanim/textures/particle/mega_dot.png` (y `particles/mega_dot.json`) | CallmeianG | Obra propia: estrellita de 8×8 generada por script para este proyecto | CC0 1.0 |
+| `assets/megaanim/textures/particle/mega_star_0..2.png`, `mega_bubble.png` y `mega_flash.png` (y sus `particles/*.json`) | CallmeianG | Obra propia: pixel art de 16×16 generado por script para este proyecto, sin copiar texturas de Mega Showdown | CC0 1.0 |
 | Dibujo del emblema (`EmblemEffect.buildShape`, se forma con partículas) | CallmeianG | Obra propia: piedra con dos colores en S, inspirada en la idea de las megapiedras sin copiar ninguna textura; no es el símbolo oficial de la Mega Evolución | CC0 1.0 |
+| Símbolo de Mega Evolución del final (efecto `cobblemon:mega_evolution_icon`) | Mega Showdown (Yajat Kaul) | **No se incluye ni se copia:** viene en el jar de Mega Showdown y este mod solo lo lanza por su id (`MsdMegaSymbol`). Decisión del autor (2026-12-18) | La de Mega Showdown |
 | `assets/megaanim/icon.png` (icono de Mod Menu) | CallmeianG | Obra propia. **Excepción a la regla de assets:** incluye una Poké Ball, marca de Nintendo / The Pokémon Company; se deja y se publica así por decisión del autor (2026-12-10) | Por decidir (la Poké Ball no es del autor) |

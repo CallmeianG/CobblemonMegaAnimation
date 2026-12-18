@@ -37,12 +37,10 @@ public final class ClientAnimationReceiver {
 				MegaKeyMomentEffects.started(player, payload.startTick(), payload.keyTick(), payload.holdAtKey(),
 						payload.activatorPosition());
 			}
-			// La cámara solo gira para quien se anima, y solo si la ve desde el principio. Su recorrido cuenta
-			// con la pausa prevista; si la pausa dura más, espera al final del giro hasta que acabe la animación.
+			// La cámara solo se mueve para quien se anima, y solo si la ve desde el principio.
 			if (duration.isPresent() && payload.startTick() == 0 && player == context.client().player
 					&& ClientSettings.cameraEnabled()) {
-				int expectedHold = payload.holdAtKey() ? payload.expectedHoldTicks() : 0;
-				CinematicCamera.start(duration.getAsInt() + expectedHold);
+				CinematicCamera.start(duration.getAsInt(), payload.keyTick(), payload.holdAtKey());
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(ReleaseHoldPayload.TYPE, (payload, context) -> {
@@ -50,6 +48,9 @@ public final class ClientAnimationReceiver {
 			if (player != null) {
 				AnimationPlayer.release(player);
 				MegaKeyMomentEffects.released(player);
+				if (player == context.client().player) {
+					CinematicCamera.released();
+				}
 			}
 		});
 	}

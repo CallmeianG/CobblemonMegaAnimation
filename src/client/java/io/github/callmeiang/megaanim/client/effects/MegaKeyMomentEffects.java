@@ -2,6 +2,7 @@ package io.github.callmeiang.megaanim.client.effects;
 
 import io.github.callmeiang.megaanim.client.AnimationPlayer;
 import io.github.callmeiang.megaanim.client.ClientSettings;
+import io.github.callmeiang.megaanim.client.camera.CinematicCamera;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
@@ -26,11 +27,14 @@ import java.util.UUID;
  * <ol>
  *   <li><b>Esfera:</b> poco antes de la pose clave se forma una esfera de luz en el activador
  *       ({@code activator_position}), como en los juegos, y empieza a lanzar rayos ({@link OrbRaysEffect}). Mientras
- *       el Pokémon se transforma (la animación se mantiene en la pose clave), la esfera late y atrae chispas.</li>
- *   <li><b>Final:</b> cuando el Pokémon cambia de forma (se suelta la pose), la esfera estalla en chispas con una onda
- *       expansiva, suben las espirales y aparece el emblema encima del jugador ({@link FinaleEffect}). Si la
+ *       el Pokémon se transforma (la animación se mantiene en la pose clave), la esfera late, atrae estrellas y sube
+ *       energía alrededor del jugador ({@link ChargeEffect}).</li>
+ *   <li><b>Final:</b> cuando el Pokémon cambia de forma (se suelta la pose), la esfera estalla ({@link BurstEffect}),
+ *       suben las espirales y aparece el símbolo encima del jugador ({@link FinaleEffect}). Si la
  *       animación no se mantiene (por ejemplo con {@code /megaanim test}), el final llega en el tick clave.</li>
  * </ol>
+ * Con AAA Particles instalado, en esos dos momentos se lanzan además los efectos Effekseer del mod, si existen
+ * ({@link AaaEffects#CHARGE} y {@link AaaEffects#BURST}).
  * Se cancela si la animación se corta ({@code /megaanim desactivar}) o el jugador deja de estar cargado. Con las
  * chispas desactivadas en los ajustes no sale nada.
  */
@@ -40,15 +44,11 @@ public final class MegaKeyMomentEffects {
 	private static final Vec3 DEFAULT_ACTIVATOR_POSITION = new Vec3(0.0, 1.2, 0.25);
 	/** La esfera empieza a formarse estos ticks antes de la pose clave, con el activador casi en su sitio. */
 	private static final int ORB_LEAD_TICKS = 8;
-	/** Altura del centro del emblema sobre los pies, en bloques (la cabeza acaba en 2). */
-	private static final double EMBLEM_HEIGHT = 2.65;
-
-	/** Chispas atraídas por la esfera en cada tick de la espera. */
-	private static final int CHARGE_SPARKS_PER_TICK = 2;
-	private static final double CHARGE_RADIUS = 0.9;
-
-	private static final int BURST_SPARKS = 40;
-	private static final int BURST_RISING_SPARKS = 14;
+	/**
+	 * Altura del centro del símbolo sobre los pies, en bloques. La cabeza acaba en 2 y el símbolo de MSD mide 1,4 de
+	 * alto: así queda medio bloque libre entre los dos.
+	 */
+	private static final double EMBLEM_HEIGHT = 3.3;
 
 	private static final Map<UUID, Tracker> TRACKED = new HashMap<>();
 	/** Finales (espirales y emblema) en marcha; siguen aunque la animación ya haya acabado. */
@@ -135,8 +135,8 @@ public final class MegaKeyMomentEffects {
 				finish(player, tracker);
 				it.remove();
 			} else {
-				for (int i = 0; i < CHARGE_SPARKS_PER_TICK; i++) {
-					charge(player, orbPosition);
+				if (ClientSettings.particlesEnabled()) {
+					tracker.charge.tick(client, player.position(), orbPosition, player.getRandom());
 				}
 			}
 		}
@@ -160,49 +160,18 @@ public final class MegaKeyMomentEffects {
 		if (!ClientSettings.particlesEnabled()) {
 			return;
 		}
-		burst(player, orbPosition);
+		AaaEffects.play(player.clientLevel, AaaEffects.BURST, orbPosition, 1.0F);
 		Vec3 emblemCenter = new Vec3(player.getX(), player.getY() + EMBLEM_HEIGHT, player.getZ());
-		FINALES.add(new FinaleEffect(Minecraft.getInstance(), player.position(), emblemCenter, orbPosition,
-				player.yBodyRot, player.getRandom()));
-	}
-
-	/** Una chispa en una esfera alrededor del activador que va hacia él, girando un poco. */
-	private static void charge(AbstractClientPlayer player, Vec3 orb) {
-		if (!ClientSettings.particlesEnabled()) {
-			return;
-		}
-		RandomSource random = player.getRandom();
-		// Dirección al azar (repartida por toda la esfera).
-		double yaw = random.nextDouble() * Math.PI * 2.0;
-		double pitch = Math.asin(random.nextDouble() * 2.0 - 1.0);
-		double dx = Math.cos(pitch) * Math.cos(yaw);
-		double dy = Math.sin(pitch);
-		double dz = Math.cos(pitch) * Math.sin(yaw);
-		double inward = -0.09;
-		double swirl = 0.03;
-		player.level().addParticle(MegaParticles.MEGA_SPARK,
-				orb.x + dx * CHARGE_RADIUS, orb.y + dy * CHARGE_RADIUS, orb.z + dz * CHARGE_RADIUS,
-				dx * inward - dz * swirl, dy * inward, dz * inward + dx * swirl);
-	}
-
-	/** Chispas en todas direcciones desde la esfera, más unas cuantas que salen hacia arriba. */
-	private static void burst(AbstractClientPlayer player, Vec3 from) {
-		RandomSource random = player.getRandom();
-		for (int i = 0; i < BURST_SPARKS; i++) {
-			double angle = Math.PI * 2.0 * i / BURST_SPARKS + random.nextDouble() * 0.2;
-			double speed = 0.10 + random.nextDouble() * 0.08;
-			player.level().addParticle(MegaParticles.MEGA_SPARK, from.x, from.y, from.z,
-					Math.cos(angle) * speed, 0.02 + random.nextDouble() * 0.10, Math.sin(angle) * speed);
-		}
-		for (int i = 0; i < BURST_RISING_SPARKS; i++) {
-			player.level().addParticle(MegaParticles.MEGA_SPARK, from.x, from.y, from.z,
-					(random.nextDouble() - 0.5) * 0.06, 0.20 + random.nextDouble() * 0.12, (random.nextDouble() - 0.5) * 0.06);
-		}
+		Minecraft client = Minecraft.getInstance();
+		boolean firstPerson = player == client.player && client.options.getCameraType().isFirstPerson()
+				&& !CinematicCamera.isActive();
+		FINALES.add(new FinaleEffect(player.position(), emblemCenter, orbPosition, !firstPerson, player.getRandom()));
 	}
 
 	private static final class Tracker {
 		private final boolean holding;
 		private final Vec3 activatorPosition;
+		private final ChargeEffect charge = new ChargeEffect();
 		/** Ticks que faltan para la pose clave; 0 o menos = ya está en ella. */
 		private int ticksToKey;
 		private OrbEffect orb;
@@ -221,6 +190,9 @@ public final class MegaKeyMomentEffects {
 					return;
 				}
 				orb = new OrbEffect(client, position);
+				if (client.level != null) {
+					AaaEffects.play(client.level, AaaEffects.CHARGE, position, 1.0F);
+				}
 			}
 			orb.update(position);
 		}
