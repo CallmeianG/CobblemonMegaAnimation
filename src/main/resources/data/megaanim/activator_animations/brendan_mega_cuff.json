@@ -1,0 +1,9 @@
+{
+  "activators": [
+    "mega_showdown:brendan_mega_cuff"
+  ],
+  "animation": "megaanim:brendan_mega_cuff",
+  "duration_ticks": 60,
+  "transform_at_tick": 28,
+  "activator_position": [-0.35, 0.24, 0.44]
+}

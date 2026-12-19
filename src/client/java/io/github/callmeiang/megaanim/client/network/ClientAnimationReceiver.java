@@ -34,8 +34,8 @@ public final class ClientAnimationReceiver {
 			OptionalInt duration = AnimationPlayer.play(player, payload.animation(), payload.startTick(), holdTick,
 					payload.loopFromTick());
 			if (duration.isPresent()) {
-				MegaKeyMomentEffects.started(player, payload.startTick(), payload.keyTick(), payload.holdAtKey(),
-						payload.activatorPosition());
+				MegaKeyMomentEffects.started(player, payload.animation(), payload.startTick(), payload.keyTick(),
+						payload.holdAtKey(), payload.activatorPosition());
 			}
 			// La cámara solo se mueve para quien se anima, y solo si la ve desde el principio.
 			if (duration.isPresent() && payload.startTick() == 0 && player == context.client().player

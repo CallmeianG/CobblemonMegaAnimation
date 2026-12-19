@@ -2,6 +2,16 @@
 
 *Español más abajo.*
 
+## 1.2.0 (English)
+
+**Update the server and all clients together.**
+
+- **Four new animations:** Korrina's glove (punch, front kick and karate stance, with a combo while waiting), May's bracelet (twirl and show pose), Brendan's Mega Cuff
+  (leap and ground punch) and the Mega Ring (sweeping arc and hero pose). Each one has its own waiting motion.
+- **Zinnia's anklet:** the arms now point inwards, in a fighting guard.
+- **Orb of light:** it now sits on every activator's stone and follows it as you move, a little smaller and no longer cut
+  by your arm or head.
+
 ## 1.1.0 (English)
 
 **Update the server and all clients together.**
@@ -48,6 +58,17 @@ First release, for Minecraft 1.21.1 (Fabric), Cobblemon 1.8.4 and Cobblemon: Meg
 Out of battle, Mega Evolution is only logged; there is no animation.
 
 ---
+
+## 1.2.0 (Español)
+
+**Actualiza el servidor y todos los clientes a la vez.**
+
+- **Cuatro animaciones nuevas:** guante de Korrina (puñetazo, patada y postura de karate, con una combinación mientras espera), pulsera de May (giro y pose de concurso),
+  brazalete de Brendan (salto y puñetazo al suelo) y Mega Aro (arco con los brazos y pose de héroe). Cada una tiene su
+  movimiento de espera.
+- **Tobillera de Zinnia:** los brazos apuntan hacia dentro, en guardia de combate.
+- **Esfera de luz:** ahora está sobre la piedra de cada activador y la sigue cuando te mueves; es un poco más pequeña y ya
+  no la cortan el brazo ni la cabeza.
 
 ## 1.1.0 (Español)
 

@@ -103,6 +103,9 @@ Si dos archivos nombran el mismo ítem exacto, el log avisa y gana el primero po
 
 ### Cómo encontrar `activator_position`
 
+En las animaciones del mod, la esfera parte de ese punto y sigue a la parte del cuerpo que lleva el accesorio. En las
+tuyas se queda quieta ahí.
+
 Parte de un activador parecido del mod y ajústalo en el juego:
 
 | Activador | Valor |
@@ -139,7 +142,8 @@ Usa la misma ruta que el archivo del mod y tu paquete lo sustituye. Por ejemplo,
 `data/megaanim/activator_animations/default.json` cambia la entrada por defecto.
 
 Entradas del mod (`data/megaanim/activator_animations/`): `default`, `bracelets`, `lysandre_ring`, `archie_anchor`,
-`diantha_mega_charm`, `maxie_glasses`, `lisia_mega_tiara`, `zinnia_mega_anklet`.
+`diantha_mega_charm`, `maxie_glasses`, `lisia_mega_tiara`, `zinnia_mega_anklet`,
+`korrina_glove`, `may_bracelet`, `brendan_mega_cuff`, `mega_ring`.
 
 ## Licencia de tus animaciones
 

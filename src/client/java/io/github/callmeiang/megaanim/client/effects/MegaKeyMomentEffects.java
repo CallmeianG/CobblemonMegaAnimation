@@ -1,5 +1,6 @@
 package io.github.callmeiang.megaanim.client.effects;
 
+import io.github.callmeiang.megaanim.client.ActivatorAnchor;
 import io.github.callmeiang.megaanim.client.AnimationPlayer;
 import io.github.callmeiang.megaanim.client.ClientSettings;
 import io.github.callmeiang.megaanim.client.camera.CinematicCamera;
@@ -8,6 +9,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
@@ -71,13 +73,14 @@ public final class MegaKeyMomentEffects {
 	/**
 	 * Empieza a seguir una animación recién lanzada sobre el jugador.
 	 *
+	 * @param animation         la animación, para saber qué parte del cuerpo lleva el activador
 	 * @param startTick         tick de la animación desde el que se ve (mayor que 0 si se llega a mitad)
 	 * @param keyTick           tick del momento clave, o negativo si no tiene
 	 * @param holdAtKey         si la animación se mantiene en el momento clave hasta {@link #released}
 	 * @param activatorPosition dónde está el activador en la pose clave (derecha, arriba, delante, en bloques)
 	 */
-	public static void started(AbstractClientPlayer player, int startTick, int keyTick, boolean holdAtKey,
-							   Optional<Vec3> activatorPosition) {
+	public static void started(AbstractClientPlayer player, ResourceLocation animation, int startTick, int keyTick,
+							   boolean holdAtKey, Optional<Vec3> activatorPosition) {
 		UUID id = player.getUUID();
 		Tracker previous = TRACKED.remove(id);
 		if (previous != null) {
@@ -88,8 +91,11 @@ public final class MegaKeyMomentEffects {
 		if (keyTick < 0 || (!holdAtKey && keyTick < startTick)) {
 			return;
 		}
+		ActivatorAnchor anchor = ActivatorAnchor.of(animation);
+		Vec3 atKey = anchor == null ? null : AnimationPlayer.anchorPositionAt(animation, keyTick, anchor);
 		TRACKED.put(id, new Tracker(holdAtKey, keyTick - startTick,
-				activatorPosition.orElse(DEFAULT_ACTIVATOR_POSITION)));
+				activatorPosition.orElse(atKey != null ? atKey : DEFAULT_ACTIVATOR_POSITION),
+				atKey == null ? null : anchor, atKey));
 	}
 
 	/** El Pokémon cambió de forma: final (estallido y emblema), si el jugador estaba esperándolo. */
@@ -124,7 +130,7 @@ public final class MegaKeyMomentEffects {
 			if (ticksToKey > ORB_LEAD_TICKS) {
 				continue; // el activador aún no está en su sitio
 			}
-			Vec3 orbPosition = activatorWorldPosition(player, tracker.activatorPosition);
+			Vec3 orbPosition = activatorWorldPosition(player, tracker.currentPosition(player));
 			tracker.updateOrb(client, orbPosition);
 			// Los rayos salen desde que se forma la esfera: así también se ven sin pausa (/megaanim test).
 			tracker.updateRays(client, orbPosition, player.getRandom());
@@ -155,7 +161,7 @@ public final class MegaKeyMomentEffects {
 
 	/** La esfera estalla, suben las dos espirales y arriba se forma el emblema. */
 	private static void finish(AbstractClientPlayer player, Tracker tracker) {
-		Vec3 orbPosition = activatorWorldPosition(player, tracker.activatorPosition);
+		Vec3 orbPosition = activatorWorldPosition(player, tracker.currentPosition(player));
 		tracker.popOrb();
 		if (!ClientSettings.particlesEnabled()) {
 			return;
@@ -171,16 +177,31 @@ public final class MegaKeyMomentEffects {
 	private static final class Tracker {
 		private final boolean holding;
 		private final Vec3 activatorPosition;
+		/** Parte del cuerpo a la que sigue la esfera y dónde está en la pose clave; nulos si se queda quieta. */
+		private final ActivatorAnchor anchor;
+		private final Vec3 anchorAtKey;
 		private final ChargeEffect charge = new ChargeEffect();
 		/** Ticks que faltan para la pose clave; 0 o menos = ya está en ella. */
 		private int ticksToKey;
 		private OrbEffect orb;
 		private OrbRaysEffect rays;
 
-		private Tracker(boolean holding, int ticksToKey, Vec3 activatorPosition) {
+		private Tracker(boolean holding, int ticksToKey, Vec3 activatorPosition, ActivatorAnchor anchor,
+						Vec3 anchorAtKey) {
 			this.holding = holding;
 			this.ticksToKey = ticksToKey;
 			this.activatorPosition = activatorPosition;
+			this.anchor = anchor;
+			this.anchorAtKey = anchorAtKey;
+		}
+
+		/**
+		 * {@code activator_position} dice dónde está la esfera en la pose clave; a eso se suma lo que se haya movido
+		 * desde entonces la parte del cuerpo que lleva el activador.
+		 */
+		private Vec3 currentPosition(AbstractClientPlayer player) {
+			Vec3 now = anchor == null ? null : AnimationPlayer.anchorPosition(player, anchor);
+			return now == null ? activatorPosition : activatorPosition.add(now.subtract(anchorAtKey));
 		}
 
 		/** Crea la esfera la primera vez (si las chispas están activadas) y la lleva a su sitio. */
@@ -194,7 +215,7 @@ public final class MegaKeyMomentEffects {
 					AaaEffects.play(client.level, AaaEffects.CHARGE, position, 1.0F);
 				}
 			}
-			orb.update(position);
+			orb.update(client, position);
 		}
 
 		/** Rayos que salen de la esfera mientras espera al Pokémon (solo si la esfera existe). */

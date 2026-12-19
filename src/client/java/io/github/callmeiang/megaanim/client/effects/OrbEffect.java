@@ -19,14 +19,16 @@ final class OrbEffect {
 
 	private static final int RING_BUBBLES = 7;
 	private static final int RINGS = 2;
-	private static final double RING_RADIUS = 0.42;
+	private static final double RING_RADIUS = 0.36;
 	/** Inclinación de cada anillo respecto al suelo, en radianes. */
 	private static final double[] RING_TILTS = {0.6, -0.6};
 	private static final double RING_SPEED = 0.26;
 	private static final int GROW_TICKS = 12;
+	/** Cuánto se acerca a la cámara, en bloques: algo más que medio brazo en diagonal. */
+	private static final double CAMERA_PULL = 0.3;
 
 	private static final float[][] CORE_COLORS = {MegaColors.MAGENTA, MegaColors.PINK, MegaColors.WHITE};
-	private static final float CORE_SIZE = 0.21F;
+	private static final float CORE_SIZE = 0.17F;
 	private static final float RING_SIZE = 0.055F;
 
 	private final MegaDotParticle core;
@@ -43,7 +45,8 @@ final class OrbEffect {
 	}
 
 	/** Lleva la esfera a su sitio y la anima un tick. */
-	void update(Vec3 center) {
+	void update(Minecraft client, Vec3 activator) {
+		Vec3 center = towardsCamera(client, activator);
 		age++;
 		float grown = Math.min(1.0F, (float) age / GROW_TICKS);
 		float eased = 1.0F - (1.0F - grown) * (1.0F - grown);
@@ -66,6 +69,16 @@ final class OrbEffect {
 				}
 			}
 		}
+	}
+
+	/**
+	 * Acerca un poco la esfera a la cámara, en línea recta: se ve en el mismo punto de la pantalla, pero el brazo o la
+	 * cabeza ya no la cortan por la mitad.
+	 */
+	private static Vec3 towardsCamera(Minecraft client, Vec3 activator) {
+		Vec3 toCamera = client.gameRenderer.getMainCamera().getPosition().subtract(activator);
+		double distance = toCamera.length();
+		return distance < 2.0 * CAMERA_PULL ? activator : activator.add(toCamera.scale(CAMERA_PULL / distance));
 	}
 
 	/** Estalla: el núcleo desaparece en el destello y los anillos salen hacia fuera. */

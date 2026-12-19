@@ -1,0 +1,9 @@
+{
+  "activators": [
+    "mega_showdown:korrina_glove"
+  ],
+  "animation": "megaanim:korrina_glove",
+  "duration_ticks": 60,
+  "transform_at_tick": 30,
+  "activator_position": [-0.35, 1.14, 0.5]
+}

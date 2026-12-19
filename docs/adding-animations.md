@@ -104,6 +104,9 @@ If two files list the same exact item, the log warns you and the first one by id
 
 ### Finding `activator_position`
 
+In the mod's own animations the orb starts at that point and follows the body part wearing the accessory. In yours it
+stays there.
+
 Start from a similar built-in activator and adjust in game:
 
 | Activator | Value |
@@ -138,7 +141,8 @@ Use the same path as the mod's file and your pack overrides it. For example, a d
 `data/megaanim/activator_animations/default.json` replaces the default entry.
 
 Built-in entries (`data/megaanim/activator_animations/`): `default`, `bracelets`, `lysandre_ring`, `archie_anchor`,
-`diantha_mega_charm`, `maxie_glasses`, `lisia_mega_tiara`, `zinnia_mega_anklet`.
+`diantha_mega_charm`, `maxie_glasses`, `lisia_mega_tiara`, `zinnia_mega_anklet`,
+`korrina_glove`, `may_bracelet`, `brendan_mega_cuff`, `mega_ring`.
 
 ## Licensing your animations
 

@@ -1,0 +1,9 @@
+{
+  "activators": [
+    "mega_showdown:mega_ring"
+  ],
+  "animation": "megaanim:mega_ring",
+  "duration_ticks": 60,
+  "transform_at_tick": 29,
+  "activator_position": [-0.71, 1.55, 0.0]
+}

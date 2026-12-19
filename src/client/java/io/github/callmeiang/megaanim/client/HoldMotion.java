@@ -99,6 +99,77 @@ enum HoldMotion {
 			pose.body[Z] = 3.0F * side;
 			pose.head[Z] = -7.0F * side;
 		}
+	},
+
+	/**
+	 * Guante de Korrina: una kata que se repite. Respira en la zancada, suelta un puñetazo con la derecha mientras
+	 * recoge el guante, y vuelve a golpear con el guante hundiéndose en la postura.
+	 */
+	MARTIAL_FOCUS {
+		@Override
+		void move(Pose pose, float ticks) {
+			float at = ticks % 46.0F;
+			// 0 = guante al frente; 1 = puño derecho al frente y guante recogido.
+			float punch = snap(at, 14.0F, 4.0F) - snap(at, 25.0F, 4.0F);
+			// Cada golpe hunde la postura de golpe y la recupera despacio.
+			float impact = hit(at, 15.0F, 10.0F) + hit(at, 26.0F, 18.0F);
+			float breath = swell(Math.min(at, 14.0F), 14.0F);
+
+			pose.rightArm[X] = -126.0F * punch + 8.0F * breath;
+			pose.rightArm[Z] = -10.0F * punch;
+			pose.rightElbow = 100.0F * punch;
+			pose.leftArm[X] = 112.0F * punch - 6.0F * impact - 5.0F * breath;
+			pose.leftArm[Z] = -14.0F * punch;
+			pose.body[Y] = 14.0F * punch;
+			pose.torso[X] = 5.0F * impact - 3.0F * breath;
+			pose.torso[Y] = 8.0F * punch;
+			pose.head[Y] = -14.0F * punch; // la mirada no se aparta del rival
+			pose.head[X] = 4.0F * breath - 4.0F * impact;
+
+			// Zancada más honda sin mover los pies: la rodilla de delante avanza y la pierna de atrás se estira.
+			float deep = impact + 0.3F * breath;
+			pose.bodyDropPixels = 0.85F * deep;
+			pose.leftLeg[X] = -10.0F * deep;
+			pose.leftKnee = 10.0F * deep;
+			pose.rightLeg[X] = 8.0F * deep;
+		}
+	},
+
+	/** Pulsera de May: saludo al público. El brazo en alto ondea y la cabeza lo acompaña. */
+	SHOW_WAVE {
+		@Override
+		void move(Pose pose, float ticks) {
+			float wave = wave(ticks, 20.0F, 0.0F);
+			float side = wave(ticks, 40.0F, 0.0F);
+			pose.leftArm[Z] = 9.0F * wave;
+			pose.head[Z] = 4.0F * side;
+			pose.body[Y] = 5.0F * side;
+			pose.rightArm[X] = 3.0F * side;
+		}
+	},
+
+	/** Brazalete de Brendan: rodilla en tierra, recupera el aliento sin separar el puño del suelo. */
+	GROUNDED_BREATH {
+		@Override
+		void move(Pose pose, float ticks) {
+			float breath = swell(ticks, 36.0F);
+			pose.head[X] = -7.0F * breath;
+			pose.rightArm[Z] = 9.0F * breath;
+			pose.rightArm[X] = 5.0F * breath;
+		}
+	},
+
+	/** Mega Aro: aguanta la pose en tensión, con los dos brazos estirándose a la vez hacia el cielo. */
+	HERO_TENSION {
+		@Override
+		void move(Pose pose, float ticks) {
+			float pull = swell(ticks, 40.0F);
+			pose.leftArm[Z] = -7.0F * pull;
+			pose.rightArm[X] = -7.0F * pull;
+			pose.torso[X] = -3.0F * pull;
+			pose.head[X] = -5.0F * pull;
+			pose.body[Z] = 1.5F * wave(ticks, 80.0F, 0.0F);
+		}
 	};
 
 	private static final int X = 0;
@@ -114,17 +185,22 @@ enum HoldMotion {
 		final float[] rightArm = new float[3];
 		final float[] leftArm = new float[3];
 		float bodyDropPixels;
-		final float[] legs = new float[3];
-		/** Flexión de las dos rodillas, en grados. */
-		float kneeBend;
+		final float[] rightLeg = new float[3];
+		final float[] leftLeg = new float[3];
+		/** Flexiones, en grados. El brazo izquierdo no tiene: los accesorios no siguen el codo. */
+		float rightKnee;
+		float leftKnee;
+		float rightElbow;
 	}
 
 	/** Baja el cuerpo flexionando las rodillas, con los pies en su sitio: muslo y pantorrilla miden 6 píxeles cada uno. */
 	private static void crouch(Pose pose, float pixels) {
 		float angle = (float) Math.toDegrees(Math.acos(1.0 - pixels / 12.0));
 		pose.bodyDropPixels = pixels;
-		pose.legs[X] = -angle;
-		pose.kneeBend = 2.0F * angle;
+		pose.rightLeg[X] = -angle;
+		pose.leftLeg[X] = -angle;
+		pose.rightKnee = 2.0F * angle;
+		pose.leftKnee = 2.0F * angle;
 	}
 
 	/** @param ticks tiempo desde que empezó la espera, con fracción */
@@ -141,6 +217,10 @@ enum HoldMotion {
 			case "archie_anchor" -> SEA_SWAY;
 			case "diantha_mega_charm" -> CALM_BREATH;
 			case "lisia_mega_tiara" -> STAGE_SWAY;
+			case "korrina_glove" -> MARTIAL_FOCUS;
+			case "may_bracelet" -> SHOW_WAVE;
+			case "brendan_mega_cuff" -> GROUNDED_BREATH;
+			case "mega_ring" -> HERO_TENSION;
 			default -> BOUNCE;
 		};
 	}
@@ -153,6 +233,21 @@ enum HoldMotion {
 	/** De -1 a 1, empezando en 0. Con retraso, se queda en 0 hasta que le toca. */
 	private static float wave(float ticks, float period, float delay) {
 		return (float) Math.sin(2.0 * Math.PI * Math.max(0.0F, ticks - delay) / period);
+	}
+
+	/** De 0 a 1 desde {@code start}, en {@code length} ticks: sale rápido y frena al llegar, como un golpe. */
+	private static float snap(float ticks, float start, float length) {
+		float left = 1.0F - Math.clamp((ticks - start) / length, 0.0F, 1.0F);
+		return 1.0F - left * left * left;
+	}
+
+	/** Golpe en {@code start}: sube a 1 en 3 ticks y vuelve a 0 a los {@code length}. */
+	private static float hit(float ticks, float start, float length) {
+		float at = ticks - start;
+		if (at <= 0.0F || at >= length) {
+			return 0.0F;
+		}
+		return at < 3.0F ? at / 3.0F : (1.0F + (float) Math.cos(Math.PI * (at - 3.0F) / (length - 3.0F))) / 2.0F;
 	}
 
 	/** Un solo gesto de 0 a 1 y vuelta por periodo: empieza en {@code start} y dura {@code length} ticks. */

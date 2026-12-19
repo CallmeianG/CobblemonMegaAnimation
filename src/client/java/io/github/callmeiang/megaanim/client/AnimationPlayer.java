@@ -16,6 +16,9 @@ import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import io.github.callmeiang.megaanim.MegaAnimMod;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.OptionalInt;
 
@@ -43,6 +46,12 @@ public final class AnimationPlayer {
 	 * que el peor caso del servidor: 30 s desde que se cierra el turno hasta la mega, más la pausa de MSD.
 	 */
 	private static final int MAX_HOLD_TICKS = 900;
+
+	/** Altura, en bloques, alrededor de la que playerAnimator gira el cuerpo entero. */
+	private static final float BODY_PIVOT = 0.7F;
+	/** Escala con la que Minecraft dibuja a los jugadores y altura de los pies en su modelo, en bloques. */
+	private static final float MODEL_SCALE = 0.9375F;
+	private static final float MODEL_FEET = 1.501F;
 
 	private AnimationPlayer() {
 	}
@@ -117,6 +126,44 @@ public final class AnimationPlayer {
 	public static boolean isPlaying(AbstractClientPlayer player) {
 		ModifierLayer<IAnimation> layer = layerOf(player);
 		return layer != null && layer.isActive();
+	}
+
+	/**
+	 * Dónde está ahora el activador según la animación en marcha. Se calcula para el final del tick que empieza: las
+	 * partículas se dibujan entre su posición anterior y la nueva, y así van a la par que el cuerpo.
+	 *
+	 * @return derecha, arriba y delante, en bloques respecto a los pies del jugador, o {@code null} sin animación
+	 */
+	public static Vec3 anchorPosition(AbstractClientPlayer player, ActivatorAnchor anchor) {
+		ModifierLayer<IAnimation> layer = layerOf(player);
+		return layer == null || !layer.isActive() ? null : anchorPosition(layer, 1.0F, anchor);
+	}
+
+	/** @return lo mismo en un tick concreto de la animación, o {@code null} si no se puede saber */
+	public static Vec3 anchorPositionAt(ResourceLocation animation, int tick, ActivatorAnchor anchor) {
+		return PlayerAnimationRegistry.getAnimation(animation) instanceof KeyframeAnimation keyframes
+				? anchorPosition(new KeyframeAnimationPlayer(keyframes, tick), 0.0F, anchor) : null;
+	}
+
+	/** Repite las transformaciones con las que se dibuja el jugador: las de playerAnimator y las del modelo. */
+	private static Vec3 anchorPosition(IAnimation animation, float tickDelta, ActivatorAnchor anchor) {
+		animation.setupAnim(tickDelta);
+		Vec3f move = animation.get3DTransform("body", TransformType.POSITION, tickDelta, Vec3f.ZERO);
+		Vec3f turn = animation.get3DTransform("body", TransformType.ROTATION, tickDelta, Vec3f.ZERO);
+		Vec3f pivot = animation.get3DTransform(anchor.part, TransformType.POSITION, tickDelta,
+				new Vec3f(anchor.pivotX, anchor.pivotY, anchor.pivotZ));
+		Vec3f limb = animation.get3DTransform(anchor.part, TransformType.ROTATION, tickDelta, Vec3f.ZERO);
+		Vector3f point = new Matrix4f()
+				.translate(move.getX(), move.getY() + BODY_PIVOT, move.getZ())
+				.rotateZ(turn.getZ()).rotateY(turn.getY()).rotateX(turn.getX())
+				.translate(0.0F, -BODY_PIVOT, 0.0F)
+				.scale(-MODEL_SCALE, -MODEL_SCALE, MODEL_SCALE)
+				.translate(0.0F, -MODEL_FEET, 0.0F)
+				.scale(1.0F / 16.0F)
+				.translate(pivot.getX(), pivot.getY(), pivot.getZ())
+				.rotateZ(limb.getZ()).rotateY(limb.getY()).rotateX(limb.getX())
+				.transformPosition(new Vector3f(anchor.x, anchor.y, anchor.z));
+		return new Vec3(point.x, point.y, -point.z);
 	}
 
 	/** Corta nuestra animación sobre el jugador, si tiene alguna. */
@@ -233,10 +280,15 @@ public final class AnimationPlayer {
 			if (type == TransformType.POSITION && modelName.equals("body")) {
 				return value.add(new Vec3f(0.0F, -pose.bodyDropPixels / PIXELS_PER_BLOCK * swayWeight, 0.0F));
 			}
-			boolean leg = modelName.equals("rightLeg") || modelName.equals("leftLeg");
-			if (type == TransformType.BEND && leg) {
+			if (type == TransformType.BEND) {
+				float bend = switch (modelName) {
+					case "rightLeg" -> pose.rightKnee;
+					case "leftLeg" -> pose.leftKnee;
+					case "rightArm" -> pose.rightElbow;
+					default -> 0.0F;
+				};
 				// En las flexiones, X es el eje e Y el ángulo.
-				return value.add(new Vec3f(0.0F, (float) Math.toRadians(pose.kneeBend * swayWeight), 0.0F));
+				return value.add(new Vec3f(0.0F, (float) Math.toRadians(bend * swayWeight), 0.0F));
 			}
 			if (type != TransformType.ROTATION) {
 				return value;
@@ -247,7 +299,8 @@ public final class AnimationPlayer {
 				case "head" -> addDegrees(value, pose.head);
 				case "rightArm" -> addDegrees(value, pose.rightArm);
 				case "leftArm" -> addDegrees(value, pose.leftArm);
-				case "rightLeg", "leftLeg" -> addDegrees(value, pose.legs);
+				case "rightLeg" -> addDegrees(value, pose.rightLeg);
+				case "leftLeg" -> addDegrees(value, pose.leftLeg);
 				default -> value;
 			};
 		}
