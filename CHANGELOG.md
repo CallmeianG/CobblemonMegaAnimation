@@ -6,11 +6,13 @@
 
 **Update the server and all clients together.**
 
-- **Four new animations:** Korrina's glove (punch, front kick and karate stance, with a combo while waiting), May's bracelet (twirl and show pose), Brendan's Mega Cuff
-  (leap and ground punch) and the Mega Ring (sweeping arc and hero pose). Each one has its own waiting motion.
+- **Four new animations:** Korrina's glove (punch, front kick and karate stance, with a combo while
+  waiting), May's bracelet (twirl and show pose), Brendan's Mega Cuff (leap and ground punch) and the Mega Ring
+  (sweeping arc and hero pose). Each one has its own waiting motion.
 - **Zinnia's anklet:** the arms now point inwards, in a fighting guard.
 - **Orb of light:** it now sits on every activator's stone and follows it as you move, a little smaller and no longer cut
   by your arm or head.
+- Removed MissingNo.
 
 ## 1.1.0 (English)
 
@@ -69,6 +71,7 @@ Out of battle, Mega Evolution is only logged; there is no animation.
 - **Tobillera de Zinnia:** los brazos apuntan hacia dentro, en guardia de combate.
 - **Esfera de luz:** ahora está sobre la piedra de cada activador y la sigue cuando te mueves; es un poco más pequeña y ya
   no la cortan el brazo ni la cabeza.
+- Se eliminó a MissingNo.
 
 ## 1.1.0 (Español)
 
