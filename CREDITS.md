@@ -73,6 +73,10 @@ Cada asset (animación, sonido, partícula) se registra aquí con autor, fuente 
 | `assets/megaanim/player_animations/may_bracelet.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
 | `assets/megaanim/player_animations/brendan_mega_cuff.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
 | `assets/megaanim/player_animations/mega_ring.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/omni_ring_mega.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/bracelet_cross.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/bracelet_lunge.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/bracelet_turn.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
 | `assets/megaanim/textures/particle/mega_spark_0..3.png` (y `particles/mega_spark.json`) | CallmeianG | Obra propia: pixel art de 8×8 generado por script para este proyecto | CC0 1.0 |
 | `assets/megaanim/textures/particle/mega_dot.png` (y `particles/mega_dot.json`) | CallmeianG | Obra propia: estrellita de 8×8 generada por script para este proyecto | CC0 1.0 |
 | `assets/megaanim/textures/particle/mega_star_0..2.png`, `mega_bubble.png` y `mega_flash.png` (y sus `particles/*.json`) | CallmeianG | Obra propia: pixel art de 16×16 generado por script para este proyecto, sin copiar texturas de Mega Showdown | CC0 1.0 |

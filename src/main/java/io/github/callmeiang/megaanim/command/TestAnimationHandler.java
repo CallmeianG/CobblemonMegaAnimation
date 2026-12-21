@@ -6,6 +6,7 @@ import io.github.callmeiang.megaanim.network.PlayAnimationPayload;
 import io.github.callmeiang.megaanim.network.TestAnimationRequestPayload;
 import io.github.callmeiang.megaanim.selector.ActivatorAnimation;
 import io.github.callmeiang.megaanim.selector.ActivatorAnimations;
+import io.github.callmeiang.megaanim.selector.AnimationDice;
 import io.github.callmeiang.megaanim.selector.AnimationSelector;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.Commands;
@@ -50,7 +51,8 @@ public final class TestAnimationHandler {
 		}
 		// Sin pausa en el momento clave: aquí no hay Pokémon que se transforme y al que esperar.
 		if (requested.isEmpty()) {
-			ActivatorAnimation chosen = AnimationSelector.select(ActivatorLookup.findMegaActivator(player));
+			ActivatorAnimation chosen = AnimationDice.roll(player,
+					AnimationSelector.select(ActivatorLookup.findMegaActivator(player)));
 			MegaAnimNetworking.broadcast(player, chosen.animation(), chosen.durationTicks(), keyTick(chosen),
 					PlayAnimationPayload.NO_TICK, false, 0, chosen.activatorPosition());
 			player.sendSystemMessage(Component.translatable("megaanim.command.test.sent_selected",

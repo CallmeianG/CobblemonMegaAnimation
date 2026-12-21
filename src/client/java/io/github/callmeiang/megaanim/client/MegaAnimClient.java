@@ -33,6 +33,7 @@ public final class MegaAnimClient implements ClientModInitializer {
 		CinematicCamera.register();
 		MegaAnimClientCommand.register();
 		ClientAnimationReceiver.register();
+		OmniRingSpin.register();
 	}
 
 	private static void stopAllAnimations() {

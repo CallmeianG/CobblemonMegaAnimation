@@ -2,6 +2,19 @@
 
 *Español más abajo.*
 
+## 1.3.0 (English)
+
+**Update the server and all clients together.**
+
+- **Mega Bracelets now have four animations:** the classic one, crossed arms, a lunge and a pose looking over the
+  shoulder. Each Mega Evolution rolls a die and never repeats your last one. Your last roll is saved with your player,
+  even after leaving the game or dying.
+- **Omni Ring:** you turn the dial on your wrist with your other hand, click by click, and the ring spins a quarter turn
+  with each click until you pick Mega Evolution. Then you aim it at your opponent with your arm stretched out.
+- **For data packs:** any activator can now have several animations with the new `variants` field, and one per
+  battle mechanic with `mechanic` (only Mega Evolution plays for now).
+- Removed the mysterious Lavender Town music. Nobody will hear those frequencies anymore.
+
 ## 1.2.0 (English)
 
 **Update the server and all clients together.**
@@ -60,6 +73,19 @@ First release, for Minecraft 1.21.1 (Fabric), Cobblemon 1.8.4 and Cobblemon: Meg
 Out of battle, Mega Evolution is only logged; there is no animation.
 
 ---
+
+## 1.3.0 (Español)
+
+**Actualiza el servidor y todos los clientes a la vez.**
+
+- **Las pulseras normales tienen cuatro animaciones:** la clásica, los brazos en cruz, una estocada y una pose mirando por
+  encima del hombro. En cada megaevolución se tira un dado que nunca repite la última. El número se guarda en tu jugador,
+  aunque salgas del juego o mueras.
+- **Omniaro:** giras la ruleta de la muñeca con la otra mano y el aro da un cuarto de vuelta en cada clic hasta elegir la
+  megaevolución. Luego apuntas con él al rival, con el brazo estirado.
+- **Para paquetes de datos:** cualquier activador puede tener varias animaciones con el campo nuevo `variants`, y una por
+  mecánica de combate con `mechanic` (por ahora solo se reproduce la megaevolución).
+- Se eliminó la misteriosa música de Pueblo Lavanda. Nadie volverá a oír esas frecuencias.
 
 ## 1.2.0 (Español)
 

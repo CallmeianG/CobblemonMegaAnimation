@@ -1,0 +1,10 @@
+{
+  "activators": [
+    "#mega_showdown:omni_ring"
+  ],
+  "mechanic": "mega",
+  "animation": "megaanim:omni_ring_mega",
+  "duration_ticks": 80,
+  "transform_at_tick": 46,
+  "activator_position": [0.16, 1.22, 0.59]
+}

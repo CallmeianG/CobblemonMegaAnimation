@@ -8,8 +8,8 @@ que hace que **el jugador** reproduzca una animación cuando uno de sus Pokémon
 La animación depende del **activador** que el jugador lleve equipado (pulsera mega, anillo,
 guante, etc.), de forma que cada activador puede tener su propio gesto.
 
-> Versión **1.2.0**. La animación se reproduce al megaevolucionar **en batalla** y depende del activador equipado:
-> pulseras, Mega Aro, guante de Korrina, pulsera de May, brazalete de Brendan, anillo de Lysandre,
+> Versión **1.3.0**. La animación se reproduce al megaevolucionar **en batalla** y depende del activador equipado:
+> pulseras (cuatro al azar, sin repetir la última), Omniaro, Mega Aro, guante de Korrina, pulsera de May, brazalete de Brendan, anillo de Lysandre,
 > ancla de Archie, colgante de Diantha, gafas de Maxie, tiara de Lisia, tobillera de Zinnia y una por defecto. Fuera de batalla la mega solo se registra en el log. Quien megaevoluciona
 > ve además una cámara cinemática, y quien entra en el alcance a mitad de la animación la ve desde donde va. Cada
 > jugador puede desactivarlo con `/megaanim desactivar`. Cambios: [CHANGELOG.md](CHANGELOG.md).

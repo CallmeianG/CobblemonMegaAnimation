@@ -14,6 +14,8 @@ public enum ActivatorAnchor {
 
 	/** Pulseras, aros y guante: Mega Showdown los pone en la muñeca izquierda. */
 	LEFT_WRIST("leftArm", 5.0F, 2.0F, 0.0F, 1.0F, 8.5F, 0.0F),
+	/** Omniaro: Mega Showdown lo pone en la muñeca del brazo principal (el derecho, salvo en zurdos). */
+	RIGHT_WRIST("rightArm", -5.0F, 2.0F, 0.0F, -1.0F, 8.5F, 0.0F),
 	/** Anillo de Lysandre: en la mano, más abajo que las pulseras. */
 	LEFT_HAND("leftArm", 5.0F, 2.0F, 0.0F, 1.0F, 10.0F, 0.0F),
 	RIGHT_LEG("rightLeg", -1.9F, 12.0F, 0.0F, 0.0F, 1.5F, -3.0F),
@@ -48,7 +50,8 @@ public enum ActivatorAnchor {
 			return null;
 		}
 		return switch (animation.getPath()) {
-			case "mega_bracelet", "mega_ring", "korrina_glove", "may_bracelet", "brendan_mega_cuff" -> LEFT_WRIST;
+			case "mega_bracelet", "bracelet_cross", "bracelet_lunge", "bracelet_turn", "mega_ring", "korrina_glove", "may_bracelet", "brendan_mega_cuff" -> LEFT_WRIST;
+			case "omni_ring_mega" -> RIGHT_WRIST;
 			case "lysandre_ring" -> LEFT_HAND;
 			case "zinnia_mega_anklet" -> RIGHT_LEG;
 			case "archie_anchor", "diantha_mega_charm" -> NECKLACE;

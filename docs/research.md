@@ -396,6 +396,31 @@ también con `/reload`):
 - Un archivo malo (JSON roto, sin `animation`, id inválido, duración fuera de rango) se salta con un aviso
   en el log; un ítem inexistente solo se ignora a sí mismo. Nunca provoca un crash.
 
+### Varias animaciones por activador (`variants`, 1.3.0)
+- `variants` (opcional): lista de animaciones con los mismos campos que la entrada, sin `activators`. La entrada es el
+  número 1 y las variantes, del 2 en adelante.
+- `AnimationDice.roll` saca un número al azar distinto del anterior. Se llama al lanzar la animación, no al elegir la
+  entrada: en batalla la entrada se elige dos veces por mega (al confirmar y al ocurrir).
+- El último número va por entrada y se guarda en el jugador con la Data Attachment API de Fabric
+  (`megaanim:last_rolls`, persistente y `copyOnDeath`).
+
+### Mecánicas y Omniaro (`mechanic`, 1.3.0)
+- `mechanic` (opcional, por defecto `mega`): `mega`, `z_move`, `dynamax` o `tera` (enum `Mechanic`). Un valor
+  desconocido salta el archivo con un aviso, para que no se reproduzca como mega por error.
+- `AnimationSelector.select(activador, mecánica)` solo mira las entradas de esa mecánica; la entrada por defecto es
+  `megaanim:default` para la mega y `megaanim:default_<id>` para las demás. Solo la mega tiene detector: una mecánica
+  nueva necesita su detector, que llame al selector con ella.
+- Omniaro: MSD lo registra con `HandRenderer` (el de la Dynamax Band), que lo dibuja en la mano del brazo principal
+  (`getMainArm`). Por eso `omni_ring_mega` lleva el aro en el brazo derecho (ancla `RIGHT_WRIST`) y gira con la
+  izquierda. Con un jugador zurdo el aro sale en el izquierdo y la animación no se refleja (pendiente).
+- La ruleta (`OmniDial`): ticks de cada clic por animación; el último elige la mecánica. En cada clic saltan chispas
+  (`OmniDialEffect`) y el aro da un cuarto de vuelta alrededor del antebrazo (`OmniRingSpin`).
+- `OmniRingSpin`: toma el dibujador que MSD registró en Accessories para `mega_showdown:omni_ring` (sin nombrar ninguna
+  clase de MSD), lo envuelve y gira la PoseStack sobre el eje del brazo principal antes de llamarlo. Para que valga sin
+  recargar recursos llama a `AccessoriesRendererRegistry.onReload()` (marcado como interno); si falla, el aro no gira.
+- MSD no dibuja el Omniaro mientras el jugador sostiene en la mano un activador (pulsera, Aro Z, Dynamax Band u
+  Omniaro): es su comportamiento normal.
+
 ### Prioridad (`AnimationSelector.select`)
 1. Ítem exacto. 2. Tag (el primer archivo por orden de id). 3. Entrada por defecto (también con el activador vacío).
 4. Si no hay por defecto: respaldo fijo en código (`megaanim:mega_bracelet`, 60 ticks, momento clave 27) con un aviso, una sola vez.

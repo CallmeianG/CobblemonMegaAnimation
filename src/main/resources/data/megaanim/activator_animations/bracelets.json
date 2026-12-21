@@ -1,9 +1,35 @@
 {
   "activators": [
+    "mega_showdown:mega_bracelet",
+    "mega_showdown:mega_bracelet_red",
+    "mega_showdown:mega_bracelet_yellow",
+    "mega_showdown:mega_bracelet_pink",
+    "mega_showdown:mega_bracelet_green",
+    "mega_showdown:mega_bracelet_blue",
     "mega_showdown:mega_bracelet_black"
   ],
   "animation": "megaanim:mega_bracelet",
   "duration_ticks": 60,
   "transform_at_tick": 27,
-  "activator_position": [-0.45, 1.78, -0.03]
+  "activator_position": [-0.45, 1.78, -0.03],
+  "variants": [
+    {
+      "animation": "megaanim:bracelet_cross",
+      "duration_ticks": 60,
+      "transform_at_tick": 26,
+      "activator_position": [0.01, 1.21, 0.4]
+    },
+    {
+      "animation": "megaanim:bracelet_lunge",
+      "duration_ticks": 60,
+      "transform_at_tick": 28,
+      "activator_position": [-0.19, 1.2, 0.72]
+    },
+    {
+      "animation": "megaanim:bracelet_turn",
+      "duration_ticks": 60,
+      "transform_at_tick": 30,
+      "activator_position": [0.26, 1.74, 0.42]
+    }
+  ]
 }

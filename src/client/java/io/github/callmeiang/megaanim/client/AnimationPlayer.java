@@ -20,7 +20,10 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.OptionalInt;
+import java.util.UUID;
 
 /**
  * Reproduce animaciones sobre jugadores.
@@ -37,6 +40,9 @@ public final class AnimationPlayer {
 	private static final int LAYER_PRIORITY = 2000;
 
 	private static final int FADE_TICKS = 3;
+
+	/** Última animación nuestra lanzada sobre cada jugador (solo se lee mientras sigue en marcha). */
+	private static final Map<UUID, ResourceLocation> PLAYING = new HashMap<>();
 
 	/** Duración que se asume si la animación es infinita o de un tipo que no la indica. */
 	private static final int FALLBACK_DURATION_TICKS = 60;
@@ -109,6 +115,7 @@ public final class AnimationPlayer {
 			layer.replaceAnimationWithFade(
 					AbstractFadeModifier.standardFadeIn(FADE_TICKS, Ease.INOUTSINE), toPlay, true);
 		}
+		PLAYING.put(player.getUUID(), animation);
 		MegaAnimMod.LOGGER.debug("Reproduciendo {} sobre {} desde el tick {}",
 				animation, player.getScoreboardName(), startTick);
 		return OptionalInt.of(finite ? keyframes.getLength() : FALLBACK_DURATION_TICKS);
@@ -120,6 +127,24 @@ public final class AnimationPlayer {
 		if (layer != null && layer.getAnimation() instanceof HoldAtTick hold) {
 			hold.release();
 		}
+	}
+
+	/** @return la animación nuestra que está en marcha sobre el jugador, o {@code null} si no hay ninguna */
+	public static ResourceLocation currentAnimation(AbstractClientPlayer player) {
+		return isPlaying(player) ? PLAYING.get(player.getUUID()) : null;
+	}
+
+	/** @return por qué tick va la animación en marcha (con la fracción del fotograma), o -1 si no se sabe */
+	public static float currentTime(AbstractClientPlayer player, float partialTicks) {
+		ModifierLayer<IAnimation> layer = layerOf(player);
+		IAnimation animation = layer == null ? null : layer.getAnimation();
+		if (animation instanceof HoldAtTick hold) {
+			return hold.time(partialTicks);
+		}
+		if (animation instanceof KeyframeAnimationPlayer keyframes) {
+			return keyframes.getTick() + partialTicks;
+		}
+		return -1.0F;
 	}
 
 	/** @return si nuestra animación sigue en marcha sobre el jugador (también mientras está en pausa) */
@@ -233,6 +258,11 @@ public final class AnimationPlayer {
 		/** Quieta en la pose: en pausa y sin bucle. */
 		private boolean frozen() {
 			return inHold() && loopFromTick < 0;
+		}
+
+		/** Tick actual, con la fracción del fotograma salvo cuando está parada en la pose. */
+		private float time(float partialTicks) {
+			return frozen() ? tick : tick + partialTicks;
 		}
 
 		private void restartAt(int startTick) {

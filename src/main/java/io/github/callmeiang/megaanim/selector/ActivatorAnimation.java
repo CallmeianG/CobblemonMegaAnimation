@@ -13,6 +13,7 @@ import java.util.OptionalInt;
  * Una asignación "activadores → animación", leída de un archivo de {@code data/<ns>/activator_animations/}.
  *
  * @param id              id del archivo (p. ej. {@code megaanim:bracelets}); sirve para ordenar y para los logs
+ * @param mechanic        mecánica en la que se reproduce (por defecto, la mega)
  * @param items           ítems concretos que usan esta animación
  * @param tags            tags de ítems que usan esta animación
  * @param animation       id de la animación de playerAnimator ({@code <modid>:<name>})
@@ -24,8 +25,11 @@ import java.util.OptionalInt;
  * @param activatorPosition dónde está el activador en la pose clave, en bloques respecto a los pies del jugador:
  *                          x = a su derecha, y = hacia arriba, z = hacia delante. Ahí se forma la esfera de luz;
  *                          vacío = delante del pecho
+ * @param variants          otras animaciones para los mismos activadores; si hay, {@link AnimationDice} elige entre esta
+ *                          (el número 1) y ellas (del 2 en adelante). Las variantes no tienen variantes
  */
-public record ActivatorAnimation(ResourceLocation id, List<ResourceLocation> items, List<TagKey<Item>> tags,
+public record ActivatorAnimation(ResourceLocation id, Mechanic mechanic, List<ResourceLocation> items, List<TagKey<Item>> tags,
 								 ResourceLocation animation, int durationTicks, OptionalInt transformAtTick,
-								 OptionalInt holdLoopFromTick, Optional<Vec3> activatorPosition) {
+								 OptionalInt holdLoopFromTick, Optional<Vec3> activatorPosition,
+								 List<ActivatorAnimation> variants) {
 }

@@ -5,6 +5,7 @@ import io.github.callmeiang.megaanim.detect.MegaEvolutionDetector;
 import io.github.callmeiang.megaanim.detect.MixinCheck;
 import io.github.callmeiang.megaanim.network.MegaAnimNetworking;
 import io.github.callmeiang.megaanim.selector.ActivatorAnimationLoader;
+import io.github.callmeiang.megaanim.selector.AnimationDice;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -29,6 +30,7 @@ public final class MegaAnimMod implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		MegaAnimNetworking.register();
+		AnimationDice.register();
 		TestAnimationHandler.register();
 		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new ActivatorAnimationLoader());
 		MegaEvolutionDetector.register();

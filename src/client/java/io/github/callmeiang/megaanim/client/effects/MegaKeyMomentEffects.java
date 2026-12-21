@@ -3,6 +3,7 @@ package io.github.callmeiang.megaanim.client.effects;
 import io.github.callmeiang.megaanim.client.ActivatorAnchor;
 import io.github.callmeiang.megaanim.client.AnimationPlayer;
 import io.github.callmeiang.megaanim.client.ClientSettings;
+import io.github.callmeiang.megaanim.client.OmniDial;
 import io.github.callmeiang.megaanim.client.camera.CinematicCamera;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -93,7 +94,7 @@ public final class MegaKeyMomentEffects {
 		}
 		ActivatorAnchor anchor = ActivatorAnchor.of(animation);
 		Vec3 atKey = anchor == null ? null : AnimationPlayer.anchorPositionAt(animation, keyTick, anchor);
-		TRACKED.put(id, new Tracker(holdAtKey, keyTick - startTick,
+		TRACKED.put(id, new Tracker(holdAtKey, keyTick, keyTick - startTick, OmniDial.clicks(animation),
 				activatorPosition.orElse(atKey != null ? atKey : DEFAULT_ACTIVATOR_POSITION),
 				atKey == null ? null : anchor, atKey));
 	}
@@ -127,6 +128,7 @@ public final class MegaKeyMomentEffects {
 				continue;
 			}
 			int ticksToKey = tracker.ticksToKey--;
+			tracker.dialClick(client, player, ticksToKey);
 			if (ticksToKey > ORB_LEAD_TICKS) {
 				continue; // el activador aún no está en su sitio
 			}
@@ -181,14 +183,19 @@ public final class MegaKeyMomentEffects {
 		private final ActivatorAnchor anchor;
 		private final Vec3 anchorAtKey;
 		private final ChargeEffect charge = new ChargeEffect();
+		/** Tick del momento clave y ticks de los clics de la ruleta del Omniaro (vacío en los demás activadores). */
+		private final int keyTick;
+		private final int[] dialClicks;
 		/** Ticks que faltan para la pose clave; 0 o menos = ya está en ella. */
 		private int ticksToKey;
 		private OrbEffect orb;
 		private OrbRaysEffect rays;
 
-		private Tracker(boolean holding, int ticksToKey, Vec3 activatorPosition, ActivatorAnchor anchor,
-						Vec3 anchorAtKey) {
+		private Tracker(boolean holding, int keyTick, int ticksToKey, int[] dialClicks, Vec3 activatorPosition,
+						ActivatorAnchor anchor, Vec3 anchorAtKey) {
 			this.holding = holding;
+			this.keyTick = keyTick;
+			this.dialClicks = dialClicks;
 			this.ticksToKey = ticksToKey;
 			this.activatorPosition = activatorPosition;
 			this.anchor = anchor;
@@ -202,6 +209,17 @@ public final class MegaKeyMomentEffects {
 		private Vec3 currentPosition(AbstractClientPlayer player) {
 			Vec3 now = anchor == null ? null : AnimationPlayer.anchorPosition(player, anchor);
 			return now == null ? activatorPosition : activatorPosition.add(now.subtract(anchorAtKey));
+		}
+
+		/** Si en este tick la ruleta del Omniaro hace clic, chispas en el aro. */
+		private void dialClick(Minecraft client, AbstractClientPlayer player, int ticksToKey) {
+			int tick = keyTick - ticksToKey;
+			for (int i = 0; i < dialClicks.length; i++) {
+				if (dialClicks[i] == tick && ClientSettings.particlesEnabled()) {
+					Vec3 at = activatorWorldPosition(player, currentPosition(player));
+					OmniDialEffect.click(client, at, i == dialClicks.length - 1, player.getRandom());
+				}
+			}
 		}
 
 		/** Crea la esfera la primera vez (si las chispas están activadas) y la lleva a su sitio. */

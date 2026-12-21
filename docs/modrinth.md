@@ -1,6 +1,6 @@
 # Ficha de CurseForge y Modrinth (para copiar al publicar)
 
-Este archivo no es parte del mod: reúne lo que hay que poner al crear el proyecto y la versión 1.2.0. En CurseForge, la
+Este archivo no es parte del mod: reúne lo que hay que poner al crear el proyecto y la versión 1.3.0. En CurseForge, la
 clase tiene que ser **Mods** (no se puede cambiar después).
 
 ## Proyecto
@@ -18,12 +18,12 @@ clase tiene que ser **Mods** (no se puede cambiar después).
 | Entorno | Cliente: obligatorio. Servidor: obligatorio. |
 | Galería | Capturas o GIF de una mega en batalla con cada toma de cámara (las haces tú) |
 
-## Versión 1.2.0
+## Versión 1.3.0
 
 | Campo | Valor |
 |---|---|
-| Archivo | `build/libs/cobblemon-mega-animations-1.2.0.jar` (no el `-sources.jar`) |
-| Número de versión | `1.2.0` |
+| Archivo | `build/libs/cobblemon-mega-animations-1.3.0.jar` (no el `-sources.jar`) |
+| Número de versión | `1.3.0` |
 | Canal | Release |
 | Cargadores | Fabric |
 | Versiones de Minecraft | 1.21.1 |
@@ -54,7 +54,8 @@ battle, with **Cobblemon: Mega Showdown**. Each activator has its own animation.
 *Versión en español más abajo.*
 
 ### Features
-- **An animation per activator:** Mega Bracelets, the Mega Ring, Korrina's glove, May's bracelet,
+- **An animation per activator:** Mega Bracelets (four animations, picked at random without
+  repeating the last one), the Omni Ring, the Mega Ring, Korrina's glove, May's bracelet,
   Brendan's Mega Cuff, Lysandre's ring, Archie's anchor, Diantha's charm, Maxie's
   glasses, Lisia's tiara, Zinnia's anklet, and a default one.
 - **In sync with the transformation:** the animation starts when you confirm Mega Evolution, holds its key pose and
@@ -84,7 +85,7 @@ Company.
 **Cobblemon Mega Animations** hace que **el jugador** haga una animación cuando uno de sus Pokémon megaevoluciona en
 batalla, con **Cobblemon: Mega Showdown**. Cada activador tiene la suya.
 
-- **Una animación por activador:** pulseras, Mega Aro, guante de Korrina, pulsera de May, brazalete de Brendan,
+- **Una animación por activador:** pulseras (cuatro animaciones al azar, sin repetir la última), Omniaro, Mega Aro, guante de Korrina, pulsera de May, brazalete de Brendan,
   anillo de Lysandre, ancla de Archie, colgante de Diantha,
   gafas de Maxie, tiara de Lisia, tobillera de Zinnia y una por defecto.
 - **Sincronizada con la transformación:** empieza al confirmar la mega, se queda en su pose clave y termina cuando tu

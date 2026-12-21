@@ -59,7 +59,7 @@ public final class ActivatorAnimationLoader implements SimpleSynchronousResource
 		entries.sort(Comparator.comparing(ActivatorAnimation::id));
 		ActivatorAnimations.publish(entries);
 
-		boolean hasDefault = ActivatorAnimations.snapshot().defaultEntry() != null;
+		boolean hasDefault = ActivatorAnimations.snapshot().defaults().containsKey(Mechanic.MEGA);
 		MegaAnimMod.LOGGER.info("Animaciones por activador cargadas: {} (por defecto: {})",
 				entries.size(), hasDefault ? "sí" : "no");
 	}
@@ -86,6 +86,11 @@ public final class ActivatorAnimationLoader implements SimpleSynchronousResource
 			return skip(path, "\"duration_ticks\" debe ser un entero entre " + MIN_DURATION + " y " + MAX_DURATION);
 		}
 
+		Mechanic mechanic = parseMechanic(json);
+		if (mechanic == null) {
+			return skip(path, "\"mechanic\" debe ser uno de: " + Mechanic.validIds());
+		}
+
 		List<ResourceLocation> items = new ArrayList<>();
 		List<TagKey<Item>> tags = new ArrayList<>();
 		if (json.has("activators")) {
@@ -94,12 +99,44 @@ public final class ActivatorAnimationLoader implements SimpleSynchronousResource
 			}
 			parseActivators(path, json.getAsJsonArray("activators"), items, tags);
 		}
-		OptionalInt transformAtTick = parseTransformAtTick(path, json, duration);
-		OptionalInt holdLoopFromTick = parseHoldLoopFromTick(path, json, transformAtTick);
-		Optional<Vec3> activatorPosition = parseActivatorPosition(path, json);
 		// Los campos desconocidos se ignoran a propósito (sitio para ampliar el formato).
-		return new ActivatorAnimation(id, List.copyOf(items), List.copyOf(tags), animation, duration, transformAtTick,
-				holdLoopFromTick, activatorPosition);
+		return build(id, mechanic, path, json, items, tags, animation, duration, parseVariants(id, mechanic, path, json));
+	}
+
+	/** Añade los campos opcionales, que son los mismos en una entrada y en sus variantes. */
+	private static ActivatorAnimation build(ResourceLocation id, Mechanic mechanic, ResourceLocation path, JsonObject json,
+											List<ResourceLocation> items, List<TagKey<Item>> tags,
+											ResourceLocation animation, int duration, List<ActivatorAnimation> variants) {
+		OptionalInt transformAtTick = parseTransformAtTick(path, json, duration);
+		return new ActivatorAnimation(id, mechanic, List.copyOf(items), List.copyOf(tags), animation, duration, transformAtTick,
+				parseHoldLoopFromTick(path, json, transformAtTick), parseActivatorPosition(path, json), variants);
+	}
+
+	/**
+	 * {@code variants} es opcional: una lista de objetos con los mismos campos que la entrada, sin {@code activators}.
+	 * Son de la misma mecánica que la entrada. Una variante mal escrita se avisa y se salta; las demás siguen valiendo.
+	 */
+	private static List<ActivatorAnimation> parseVariants(ResourceLocation id, Mechanic mechanic, ResourceLocation path, JsonObject json) {
+		JsonElement element = json.get("variants");
+		if (element == null) {
+			return List.of();
+		}
+		if (!element.isJsonArray()) {
+			MegaAnimMod.LOGGER.warn("{}: \"variants\" debe ser una lista; se ignora.", path);
+			return List.of();
+		}
+		List<ActivatorAnimation> variants = new ArrayList<>();
+		for (JsonElement item : element.getAsJsonArray()) {
+			JsonObject variant = item.isJsonObject() ? item.getAsJsonObject() : new JsonObject();
+			ResourceLocation animation = parseAnimation(variant);
+			Integer duration = parseDuration(variant);
+			if (animation == null || duration == null) {
+				MegaAnimMod.LOGGER.warn("{}: variante sin \"animation\" o \"duration_ticks\" válidos; se ignora: {}", path, item);
+				continue;
+			}
+			variants.add(build(id, mechanic, path, variant, List.of(), List.of(), animation, duration, List.of()));
+		}
+		return List.copyOf(variants);
 	}
 
 	/**
@@ -168,6 +205,16 @@ public final class ActivatorAnimationLoader implements SimpleSynchronousResource
 		MegaAnimMod.LOGGER.warn("{}: \"hold_loop_from_tick\" necesita \"transform_at_tick\" y debe ser un entero entre 0 y "
 				+ "\"transform_at_tick\" - 1; se ignora.", path);
 		return OptionalInt.empty();
+	}
+
+	/** {@code mechanic} es opcional (por defecto, la mega); devuelve {@code null} si no es una mecánica conocida. */
+	private static Mechanic parseMechanic(JsonObject json) {
+		JsonElement element = json.get("mechanic");
+		if (element == null) {
+			return Mechanic.MEGA;
+		}
+		boolean isText = element.isJsonPrimitive() && element.getAsJsonPrimitive().isString();
+		return isText ? Mechanic.byId(element.getAsString()).orElse(null) : null;
 	}
 
 	private static ResourceLocation parseAnimation(JsonObject json) {

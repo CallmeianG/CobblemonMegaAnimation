@@ -11,6 +11,7 @@ import io.github.callmeiang.megaanim.MegaAnimMod;
 import io.github.callmeiang.megaanim.network.MegaAnimNetworking;
 import io.github.callmeiang.megaanim.network.PlayAnimationPayload;
 import io.github.callmeiang.megaanim.selector.ActivatorAnimation;
+import io.github.callmeiang.megaanim.selector.AnimationDice;
 import io.github.callmeiang.megaanim.selector.AnimationSelector;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -176,12 +177,15 @@ public final class MegaEvolutionDetector {
 	/**
 	 * Lanza la animación ya. Si tiene momento clave, se queda en esa pose hasta que el Pokémon cambie de forma.
 	 *
+	 * @param entry         entrada del activador; si tiene varias animaciones, aquí se tira el dado
 	 * @param battle        batalla de la mega; si termina antes del cambio de forma, se suelta la pose
 	 * @param aspectsBefore aspectos del Pokémon antes de la mega; con ellos se detecta cuándo cambia de forma
 	 * @param timeoutTicks  espera máxima del cambio de forma antes de soltar la pose igualmente
 	 */
 	private static void startAnimation(ServerPlayer player, Pokemon pokemon, PokemonBattle battle,
-									   ActivatorAnimation chosen, Set<String> aspectsBefore, int timeoutTicks) {
+									   ActivatorAnimation entry, Set<String> aspectsBefore, int timeoutTicks) {
+		// Aquí y no al elegir la entrada: una misma mega la elige dos veces (al confirmar y al ocurrir).
+		ActivatorAnimation chosen = AnimationDice.roll(player, entry);
 		int keyTick = chosen.transformAtTick().orElse(PlayAnimationPayload.NO_TICK);
 		int loopFromTick = chosen.holdLoopFromTick().orElse(PlayAnimationPayload.NO_TICK);
 		boolean hold = keyTick >= 0;

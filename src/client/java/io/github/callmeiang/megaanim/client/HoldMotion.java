@@ -170,6 +170,72 @@ enum HoldMotion {
 			pose.head[X] = -5.0F * pull;
 			pose.body[Z] = 1.5F * wave(ticks, 80.0F, 0.0F);
 		}
+	},
+
+	/**
+	 * Omniaro, apuntando al rival: el brazo del aro tiembla con la energía en pulsos y la otra mano lo sujeta con más
+	 * fuerza. El brazo derecho lleva el aro, así que no se dobla.
+	 */
+	OMNI_AIM {
+		@Override
+		void move(Pose pose, float ticks) {
+			float press = swell(ticks, 22.0F);
+			float buzz = press * (float) Math.sin(ticks * 3.1F);
+			pose.rightArm[X] = -3.0F * press + 0.9F * buzz;
+			pose.rightArm[Y] = 0.6F * buzz;
+			pose.leftArm[X] = -4.0F * press;
+			pose.torso[X] = -2.0F * press;
+			pose.head[X] = 2.0F * press;
+			pose.body[Z] = 0.6F * buzz;
+		}
+	},
+
+	/** Pulsera, brazos en cruz: acumula fuerza. Se encoge en oleadas y los brazos tiemblan, como si fueran a abrirse. */
+	CROSS_CHARGE {
+		@Override
+		void move(Pose pose, float ticks) {
+			float charge = swell(ticks, 30.0F);
+			float shake = charge * (float) Math.sin(ticks * 2.4F);
+			crouch(pose, 0.3F + 1.1F * charge);
+			pose.leftArm[X] = 7.0F * charge + shake;
+			pose.rightArm[X] = 7.0F * charge - shake;
+			pose.leftArm[Y] = 5.0F * charge;
+			pose.rightArm[Y] = -5.0F * charge;
+			pose.torso[X] = 5.0F * charge;
+			pose.head[X] = 6.0F * charge;
+		}
+	},
+
+	/** Pulsera, estocada: en guardia de esgrima, avanza y retrocede con el brazo por delante. */
+	FENCER {
+		@Override
+		void move(Pose pose, float ticks) {
+			float push = swell(ticks, 26.0F);
+			float late = swell(Math.max(0.0F, ticks - 3.0F), 26.0F);
+			// Abre las piernas lo que baja el cuerpo: los pies no se despegan del suelo.
+			pose.bodyDropPixels = 0.75F * push;
+			pose.leftLeg[Z] = -7.0F * push;
+			pose.rightLeg[Z] = 7.0F * push;
+			pose.leftArm[X] = -7.0F * late;
+			pose.rightArm[Z] = 12.0F * late;
+			pose.torso[Z] = 2.0F * push;
+			pose.head[X] = 4.0F * late;
+		}
+	},
+
+	/** Pulsera, por encima del hombro: tranquilo y seguro. El puño en alto marca el ritmo y la cabeza asiente. */
+	OVER_SHOULDER {
+		@Override
+		void move(Pose pose, float ticks) {
+			float beat = swell(ticks, 24.0F);
+			float sway = wave(ticks, 48.0F, 0.0F);
+			pose.leftArm[X] = 7.0F * beat;
+			pose.leftArm[Z] = 5.0F * sway;
+			pose.body[Y] = 4.0F * sway;
+			pose.head[X] = 5.0F * beat;
+			pose.rightArm[Z] = 5.0F * beat;
+			pose.torso[X] = -2.0F * beat;
+		}
 	};
 
 	private static final int X = 0;
@@ -217,6 +283,10 @@ enum HoldMotion {
 			case "archie_anchor" -> SEA_SWAY;
 			case "diantha_mega_charm" -> CALM_BREATH;
 			case "lisia_mega_tiara" -> STAGE_SWAY;
+			case "bracelet_cross" -> CROSS_CHARGE;
+			case "omni_ring_mega" -> OMNI_AIM;
+			case "bracelet_lunge" -> FENCER;
+			case "bracelet_turn" -> OVER_SHOULDER;
 			case "korrina_glove" -> MARTIAL_FOCUS;
 			case "may_bracelet" -> SHOW_WAVE;
 			case "brendan_mega_cuff" -> GROUNDED_BREATH;

@@ -84,6 +84,7 @@ Crea `data/<namespace>/activator_animations/<archivo>.json`:
 | Campo | Obligatorio | Qué es |
 |---|---|---|
 | `activators` | sí | Ids de los ítems que usan esta animación. Si empieza por `#`, es un tag de ítems. Puede ir vacía. |
+| `mechanic` | no | Mecánica de combate: `mega` (por defecto), `z_move`, `dynamax` o `tera`. Un activador puede tener una entrada por mecánica. Por ahora solo se reproduce `mega`; las demás se cargan, pero aún no hay nada que las lance. |
 | `animation` | sí | `<namespace>:<nombre de la animación>` del paso 1. |
 | `duration_ticks` | sí | Duración en ticks, de 1 a 1200. |
 | `transform_at_tick` | no | Tick clave, de 0 a `duration_ticks - 1`. En batalla, la animación **se queda en esa pose hasta que el Pokémon termina de transformarse** y luego acaba. Sin él, la animación se reproduce seguida. |
@@ -92,6 +93,36 @@ Crea `data/<namespace>/activator_animations/<archivo>.json`:
 
 Los campos desconocidos se ignoran. Un archivo roto se salta con un aviso en el log; nunca hace caer el juego. Un
 campo opcional mal escrito se ignora solo a sí mismo.
+
+### Varias animaciones para un activador
+
+Con `variants` (opcional), en cada mega se tira un dado y sale una al azar, sin repetir la última:
+
+```json
+{
+  "activators": ["mega_showdown:mega_bracelet"],
+  "animation": "mipack:pose_1",
+  "duration_ticks": 60,
+  "transform_at_tick": 27,
+  "variants": [
+    { "animation": "mipack:pose_2", "duration_ticks": 50, "transform_at_tick": 20 },
+    { "animation": "mipack:pose_3", "duration_ticks": 60, "transform_at_tick": 30 }
+  ]
+}
+```
+
+La animación de la entrada es el número 1 y las variantes, del 2 en adelante. Cada variante admite los mismos campos que
+la entrada, menos `activators`, y no hereda nada de ella. El último número se guarda en el jugador.
+
+### El Omniaro y las mecánicas
+
+El Omniaro sirve para todas las mecánicas, así que tiene un archivo por mecánica: `omni_ring_mega.json` (con
+`"mechanic": "mega"`) y, más adelante, `omni_ring_z_move.json`, etc. Al buscar la animación, cada mecánica mira solo
+sus entradas, y la entrada por defecto de cada una es `megaanim:default` para la mega y `megaanim:default_<mecánica>`
+para las demás.
+
+Mega Showdown dibuja el Omniaro en la muñeca del **brazo principal** (el derecho), no en la izquierda como las
+pulseras. Tenlo en cuenta en la pose y en `activator_position`.
 
 ### Qué entrada gana
 
@@ -143,7 +174,7 @@ Usa la misma ruta que el archivo del mod y tu paquete lo sustituye. Por ejemplo,
 
 Entradas del mod (`data/megaanim/activator_animations/`): `default`, `bracelets`, `lysandre_ring`, `archie_anchor`,
 `diantha_mega_charm`, `maxie_glasses`, `lisia_mega_tiara`, `zinnia_mega_anklet`,
-`korrina_glove`, `may_bracelet`, `brendan_mega_cuff`, `mega_ring`.
+`korrina_glove`, `may_bracelet`, `brendan_mega_cuff`, `mega_ring`, `omni_ring_mega`.
 
 ## Licencia de tus animaciones
 
