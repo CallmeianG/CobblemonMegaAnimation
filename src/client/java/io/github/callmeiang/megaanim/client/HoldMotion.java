@@ -12,6 +12,13 @@ import net.minecraft.resources.ResourceLocation;
  */
 enum HoldMotion {
 
+	/** Broma del 67: la propia animación repite el gesto; no hay nada que sumar. */
+	NONE {
+		@Override
+		void move(Pose pose, float ticks) {
+		}
+	},
+
 	/**
 	 * Pulseras y tobillera: rebote rítmico, como la guardia de los juegos de pelea clásicos. Las rodillas se flexionan
 	 * lo justo para que los pies no se hundan en el suelo, el peso pasa de un pie a otro y los brazos llegan un poco más
@@ -291,6 +298,7 @@ enum HoldMotion {
 			case "may_bracelet" -> SHOW_WAVE;
 			case "brendan_mega_cuff" -> GROUNDED_BREATH;
 			case "mega_ring" -> HERO_TENSION;
+			case "six_seven" -> NONE;
 			default -> BOUNCE;
 		};
 	}

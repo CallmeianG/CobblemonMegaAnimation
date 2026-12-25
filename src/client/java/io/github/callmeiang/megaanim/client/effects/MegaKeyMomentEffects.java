@@ -1,10 +1,12 @@
 package io.github.callmeiang.megaanim.client.effects;
 
 import io.github.callmeiang.megaanim.client.ActivatorAnchor;
+import io.github.callmeiang.megaanim.client.AnimationGroups;
 import io.github.callmeiang.megaanim.client.AnimationPlayer;
 import io.github.callmeiang.megaanim.client.ClientSettings;
 import io.github.callmeiang.megaanim.client.OmniDial;
 import io.github.callmeiang.megaanim.client.camera.CinematicCamera;
+import io.github.callmeiang.megaanim.selector.AnimationGroup;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
@@ -68,6 +70,7 @@ public final class MegaKeyMomentEffects {
 	/** Al salir del mundo: las partículas ya no existen, solo se olvidan. */
 	private static void clear() {
 		TRACKED.clear();
+		SixSevenEffects.clear();
 		FINALES.clear();
 	}
 
@@ -87,6 +90,11 @@ public final class MegaKeyMomentEffects {
 		if (previous != null) {
 			previous.dropOrb();
 		}
+		SixSevenEffects.stop(id);
+		if (SixSevenEffects.isJoke(animation)) {
+			SixSevenEffects.started(player); // la broma del 67 lleva sus propios efectos
+			return;
+		}
 		// Sin momento clave no hay nada que marcar; sin pausa, si ya pasó, tampoco. Con pausa, quien llega durante
 		// ella aún verá la esfera y el final.
 		if (keyTick < 0 || (!holdAtKey && keyTick < startTick)) {
@@ -94,7 +102,7 @@ public final class MegaKeyMomentEffects {
 		}
 		ActivatorAnchor anchor = ActivatorAnchor.of(animation);
 		Vec3 atKey = anchor == null ? null : AnimationPlayer.anchorPositionAt(animation, keyTick, anchor);
-		TRACKED.put(id, new Tracker(holdAtKey, keyTick, keyTick - startTick, OmniDial.clicks(animation),
+		TRACKED.put(id, new Tracker(AnimationGroups.of(id), holdAtKey, keyTick, keyTick - startTick, OmniDial.clicks(animation),
 				activatorPosition.orElse(atKey != null ? atKey : DEFAULT_ACTIVATOR_POSITION),
 				atKey == null ? null : anchor, atKey));
 	}
@@ -116,6 +124,7 @@ public final class MegaKeyMomentEffects {
 		if (client.isPaused()) {
 			return;
 		}
+		SixSevenEffects.tick(client, level);
 		FINALES.removeIf(finale -> !finale.tick(client));
 		Iterator<Map.Entry<UUID, Tracker>> it = TRACKED.entrySet().iterator();
 		while (it.hasNext()) {
@@ -143,7 +152,7 @@ public final class MegaKeyMomentEffects {
 				finish(player, tracker);
 				it.remove();
 			} else {
-				if (ClientSettings.particlesEnabled()) {
+				if (ClientSettings.particlesEnabled(tracker.group)) {
 					tracker.charge.tick(client, player.position(), orbPosition, player.getRandom());
 				}
 			}
@@ -152,31 +161,45 @@ public final class MegaKeyMomentEffects {
 
 	/** Pasa la posición del activador (relativa al jugador y a hacia dónde mira su cuerpo) al mundo. */
 	private static Vec3 activatorWorldPosition(AbstractClientPlayer player, Vec3 relative) {
-		float yaw = player.yBodyRot * Mth.DEG_TO_RAD;
+		return worldPosition(player, relative, 1.0F);
+	}
+
+	/** Lo mismo en una fracción del tick, para dibujar con suavidad. */
+	static Vec3 worldPosition(AbstractClientPlayer player, Vec3 relative, float partialTick) {
+		Vec3 feet = player.getPosition(partialTick);
+		float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot) * Mth.DEG_TO_RAD;
 		double sin = Mth.sin(yaw);
 		double cos = Mth.cos(yaw);
 		// Mirando hacia yaw: delante = (-sen, 0, cos); su derecha = (-cos, 0, -sen).
-		double x = player.getX() - cos * relative.x - sin * relative.z;
-		double z = player.getZ() - sin * relative.x + cos * relative.z;
-		return new Vec3(x, player.getY() + relative.y, z);
+		double x = feet.x - cos * relative.x - sin * relative.z;
+		double z = feet.z - sin * relative.x + cos * relative.z;
+		return new Vec3(x, feet.y + relative.y, z);
 	}
 
 	/** La esfera estalla, suben las dos espirales y arriba se forma el emblema. */
 	private static void finish(AbstractClientPlayer player, Tracker tracker) {
 		Vec3 orbPosition = activatorWorldPosition(player, tracker.currentPosition(player));
 		tracker.popOrb();
-		if (!ClientSettings.particlesEnabled()) {
-			return;
+		if (ClientSettings.particlesEnabled(tracker.group)) {
+			finale(player, orbPosition, null);
 		}
+	}
+
+	/**
+	 * @param orbPosition de dónde sale el estallido
+	 * @param joke        números de la broma del 67, o {@code null} en una mega normal
+	 */
+	static void finale(AbstractClientPlayer player, Vec3 orbPosition, SixSevenEffects.SixSevenSymbol joke) {
 		AaaEffects.play(player.clientLevel, AaaEffects.BURST, orbPosition, 1.0F);
 		Vec3 emblemCenter = new Vec3(player.getX(), player.getY() + EMBLEM_HEIGHT, player.getZ());
 		Minecraft client = Minecraft.getInstance();
 		boolean firstPerson = player == client.player && client.options.getCameraType().isFirstPerson()
 				&& !CinematicCamera.isActive();
-		FINALES.add(new FinaleEffect(player.position(), emblemCenter, orbPosition, !firstPerson, player.getRandom()));
+		FINALES.add(new FinaleEffect(player.position(), emblemCenter, orbPosition, !firstPerson, joke, player.getRandom()));
 	}
 
 	private static final class Tracker {
+		private final AnimationGroup group;
 		private final boolean holding;
 		private final Vec3 activatorPosition;
 		/** Parte del cuerpo a la que sigue la esfera y dónde está en la pose clave; nulos si se queda quieta. */
@@ -191,8 +214,9 @@ public final class MegaKeyMomentEffects {
 		private OrbEffect orb;
 		private OrbRaysEffect rays;
 
-		private Tracker(boolean holding, int keyTick, int ticksToKey, int[] dialClicks, Vec3 activatorPosition,
+		private Tracker(AnimationGroup group, boolean holding, int keyTick, int ticksToKey, int[] dialClicks, Vec3 activatorPosition,
 						ActivatorAnchor anchor, Vec3 anchorAtKey) {
+			this.group = group;
 			this.holding = holding;
 			this.keyTick = keyTick;
 			this.dialClicks = dialClicks;
@@ -215,7 +239,7 @@ public final class MegaKeyMomentEffects {
 		private void dialClick(Minecraft client, AbstractClientPlayer player, int ticksToKey) {
 			int tick = keyTick - ticksToKey;
 			for (int i = 0; i < dialClicks.length; i++) {
-				if (dialClicks[i] == tick && ClientSettings.particlesEnabled()) {
+				if (dialClicks[i] == tick && ClientSettings.particlesEnabled(group)) {
 					Vec3 at = activatorWorldPosition(player, currentPosition(player));
 					OmniDialEffect.click(client, at, i == dialClicks.length - 1, player.getRandom());
 				}
@@ -225,7 +249,7 @@ public final class MegaKeyMomentEffects {
 		/** Crea la esfera la primera vez (si las chispas están activadas) y la lleva a su sitio. */
 		private void updateOrb(Minecraft client, Vec3 position) {
 			if (orb == null) {
-				if (!ClientSettings.particlesEnabled()) {
+				if (!ClientSettings.particlesEnabled(group)) {
 					return;
 				}
 				orb = new OrbEffect(client, position);

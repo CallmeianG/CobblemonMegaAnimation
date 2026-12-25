@@ -80,6 +80,15 @@ Cada asset (animación, sonido, partícula) se registra aquí con autor, fuente 
 | `assets/megaanim/textures/particle/mega_spark_0..3.png` (y `particles/mega_spark.json`) | CallmeianG | Obra propia: pixel art de 8×8 generado por script para este proyecto | CC0 1.0 |
 | `assets/megaanim/textures/particle/mega_dot.png` (y `particles/mega_dot.json`) | CallmeianG | Obra propia: estrellita de 8×8 generada por script para este proyecto | CC0 1.0 |
 | `assets/megaanim/textures/particle/mega_star_0..2.png`, `mega_bubble.png` y `mega_flash.png` (y sus `particles/*.json`) | CallmeianG | Obra propia: pixel art de 16×16 generado por script para este proyecto, sin copiar texturas de Mega Showdown | CC0 1.0 |
+| `assets/megaanim/player_animations/six_seven.animation.json` y `six_seven_tera.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto (el gesto del meme del 67) | CC0 1.0 |
+| `assets/megaanim/textures/particle/digit_six.png` y `digit_seven.png` (y sus `particles/*.json`) | CallmeianG | Obra propia: números en pixel art de 16×16 generados por script para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/omni_ring_tera.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/tera_orb.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/tera_orb_hands.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/tera_orb_palm.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/tera_orb_punch.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/tera_orb_spike.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/textures/particle/tera_shard.png` (y `particles/tera_shard.json`) | CallmeianG | Obra propia: pixel art de 16×16 generado por script para este proyecto | CC0 1.0 |
 | Dibujo del emblema (`EmblemEffect.buildShape`, se forma con partículas) | CallmeianG | Obra propia: piedra con dos colores en S, inspirada en la idea de las megapiedras sin copiar ninguna textura; no es el símbolo oficial de la Mega Evolución | CC0 1.0 |
 | Símbolo de Mega Evolución del final (efecto `cobblemon:mega_evolution_icon`) | Mega Showdown (Yajat Kaul) | **No se incluye ni se copia:** viene en el jar de Mega Showdown y este mod solo lo lanza por su id (`MsdMegaSymbol`). Decisión del autor (2026-12-18) | La de Mega Showdown |
 | `assets/megaanim/icon.png` (icono de Mod Menu) | CallmeianG | Obra propia. **Excepción a la regla de assets:** incluye una Poké Ball, marca de Nintendo / The Pokémon Company; se deja y se publica así por decisión del autor (2026-12-10) | Por decidir (la Poké Ball no es del autor) |

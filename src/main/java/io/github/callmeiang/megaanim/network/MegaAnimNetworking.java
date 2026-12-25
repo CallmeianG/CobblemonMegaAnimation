@@ -1,5 +1,6 @@
 package io.github.callmeiang.megaanim.network;
 
+import io.github.callmeiang.megaanim.selector.AnimationGroup;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -28,6 +29,8 @@ public final class MegaAnimNetworking {
 	public static void register() {
 		PayloadTypeRegistry.playS2C().register(PlayAnimationPayload.TYPE, PlayAnimationPayload.STREAM_CODEC);
 		PayloadTypeRegistry.playS2C().register(ReleaseHoldPayload.TYPE, ReleaseHoldPayload.STREAM_CODEC);
+		PayloadTypeRegistry.playS2C().register(TeraEffectsPayload.TYPE, TeraEffectsPayload.STREAM_CODEC);
+		PayloadTypeRegistry.playS2C().register(AnimationGroupPayload.TYPE, AnimationGroupPayload.STREAM_CODEC);
 		PayloadTypeRegistry.playC2S().register(TestAnimationRequestPayload.TYPE, TestAnimationRequestPayload.STREAM_CODEC);
 		ActiveAnimations.register();
 	}
@@ -36,6 +39,7 @@ public final class MegaAnimNetworking {
 	 * Pide al propio jugador, y a todos los que lo tienen cargado, que reproduzcan una animación sobre él.
 	 * Quien empiece a verlo mientras dura la recibirá desde el punto en que vaya.
 	 *
+	 * @param group             apartado del menú: el del activador, aunque la animación sea la de broma
 	 * @param keyTick           tick del momento clave, o {@link PlayAnimationPayload#NO_TICK}
 	 * @param loopFromTick      durante la pausa, repetir desde este tick hasta {@code keyTick}, o
 	 *                          {@link PlayAnimationPayload#NO_TICK} para quedarse en la pose
@@ -43,12 +47,14 @@ public final class MegaAnimNetworking {
 	 * @param expectedHoldTicks cuánto se espera que dure esa pausa (informativo)
 	 * @param activatorPosition dónde está el activador en la pose clave (para la esfera de luz), o vacío
 	 */
-	public static void broadcast(ServerPlayer player, ResourceLocation animation, int durationTicks, int keyTick,
+	public static void broadcast(ServerPlayer player, AnimationGroup group, ResourceLocation animation, int durationTicks, int keyTick,
 								 int loopFromTick, boolean holdAtKey, int expectedHoldTicks,
 								 Optional<Vec3> activatorPosition) {
 		boolean hold = holdAtKey && keyTick >= 0;
-		ActiveAnimations.started(player, animation, durationTicks, keyTick, loopFromTick, hold, expectedHoldTicks,
+		ActiveAnimations.started(player, group, animation, durationTicks, keyTick, loopFromTick, hold, expectedHoldTicks,
 				activatorPosition);
+		// Delante de cada animación, su apartado del menú: el cliente decide con él qué enseña.
+		sendToViewers(player, new AnimationGroupPayload(player.getUUID(), group.id()));
 		sendToViewers(player, new PlayAnimationPayload(player.getUUID(), animation, 0, keyTick, loopFromTick, hold,
 				expectedHoldTicks, activatorPosition));
 	}
@@ -58,6 +64,11 @@ public final class MegaAnimNetworking {
 		if (ActiveAnimations.released(player)) {
 			sendToViewers(player, new ReleaseHoldPayload(player.getUUID()));
 		}
+	}
+
+	/** Datos de la tera para los efectos; se envía justo después de {@link #broadcast} de su animación. */
+	public static void broadcastTeraEffects(ServerPlayer player, String teraType, int pokemonEntityId) {
+		sendToViewers(player, new TeraEffectsPayload(player.getUUID(), teraType, pokemonEntityId));
 	}
 
 	private static void sendToViewers(ServerPlayer player, CustomPacketPayload payload) {

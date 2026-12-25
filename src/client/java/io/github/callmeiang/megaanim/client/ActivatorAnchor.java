@@ -18,6 +18,11 @@ public enum ActivatorAnchor {
 	RIGHT_WRIST("rightArm", -5.0F, 2.0F, 0.0F, -1.0F, 8.5F, 0.0F),
 	/** Anillo de Lysandre: en la mano, más abajo que las pulseras. */
 	LEFT_HAND("leftArm", 5.0F, 2.0F, 0.0F, 1.0F, 10.0F, 0.0F),
+	/** Teraesfera: en el puño de cada mano ({@link TeraOrbPath}). Siguen también la flexión del codo. */
+	ORB_RIGHT_HAND("rightArm", -5.0F, 2.0F, 0.0F, -1.0F, 11.0F, -1.0F),
+	ORB_LEFT_HAND("leftArm", 5.0F, 2.0F, 0.0F, 1.0F, 11.0F, -1.0F),
+	/** Flecha de cristal del Omniaro: apoyada en la mano derecha, con el brazo estirado. */
+	ARROW("rightArm", -5.0F, 2.0F, 0.0F, -1.0F, 14.0F, -1.0F),
 	RIGHT_LEG("rightLeg", -1.9F, 12.0F, 0.0F, 0.0F, 1.5F, -3.0F),
 	NECKLACE("torso", 0.0F, 0.0F, 0.0F, 0.0F, 5.0F, -3.0F),
 	GLASSES("head", 0.0F, 0.0F, 0.0F, -3.0F, -5.0F, -4.5F),
@@ -44,6 +49,11 @@ public enum ActivatorAnchor {
 		this.z = z;
 	}
 
+	/** Mega Showdown dibuja sus accesorios sobre el brazo sin doblar; la esfera, en cambio, va en la mano de verdad. */
+	boolean followsElbow() {
+		return this == ORB_RIGHT_HAND || this == ORB_LEFT_HAND;
+	}
+
 	/** @return la parte que lleva el activador en esa animación, o {@code null} si no se sabe */
 	public static ActivatorAnchor of(ResourceLocation animation) {
 		if (!animation.getNamespace().equals(MegaAnimMod.MOD_ID)) {
@@ -51,7 +61,7 @@ public enum ActivatorAnchor {
 		}
 		return switch (animation.getPath()) {
 			case "mega_bracelet", "bracelet_cross", "bracelet_lunge", "bracelet_turn", "mega_ring", "korrina_glove", "may_bracelet", "brendan_mega_cuff" -> LEFT_WRIST;
-			case "omni_ring_mega" -> RIGHT_WRIST;
+			case "omni_ring_mega", "omni_ring_tera" -> RIGHT_WRIST;
 			case "lysandre_ring" -> LEFT_HAND;
 			case "zinnia_mega_anklet" -> RIGHT_LEG;
 			case "archie_anchor", "diantha_mega_charm" -> NECKLACE;

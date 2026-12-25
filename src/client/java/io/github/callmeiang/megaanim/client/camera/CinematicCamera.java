@@ -3,6 +3,7 @@ package io.github.callmeiang.megaanim.client.camera;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import io.github.callmeiang.megaanim.client.AnimationPlayer;
 import io.github.callmeiang.megaanim.client.ClientSettings;
+import io.github.callmeiang.megaanim.selector.AnimationGroup;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -29,6 +30,8 @@ public final class CinematicCamera {
 	 */
 	private static final int FINALE_TICKS = 46;
 	private static final int NO_FINALE = -1;
+	/** Lo que tarda en pasar del jugador al plano general con el Pokémon ({@link #followPokemon}). */
+	private static final int FOLLOW_MOVE_TICKS = 22;
 
 	/** Campo de visión para el que están pensadas las tomas. */
 	private static final double DESIGN_FOV = 70.0;
@@ -53,6 +56,11 @@ public final class CinematicCamera {
 	private static int durationTicks;
 	/** Tick en el que empieza el final, o {@link #NO_FINALE} si aún no se sabe (o no habrá). */
 	private static int finaleAt;
+	/** Tera: ticks en que la cámara empieza a irse al plano general y en que termina, o 0 si no lo hace. */
+	private static int followAt;
+	private static int followUntil;
+	private static AnimationGroup group = AnimationGroup.OTHER;
+	private static double crystalScale;
 	/** Parte de la distancia deseada que dejan libre los bloques (0 a 1), suavizada. */
 	private static float clearance;
 	private static float clearanceTime;
@@ -70,8 +78,9 @@ public final class CinematicCamera {
 	 * @param duration duración de la animación, sin contar la pausa
 	 * @param keyTick  tick del momento clave, o negativo si no tiene
 	 * @param hold     si la animación espera en el momento clave hasta {@link #released}
+	 * @param animationGroup apartado del menú que dice qué toma toca
 	 */
-	public static void start(int duration, int keyTick, boolean hold) {
+	public static void start(int duration, int keyTick, boolean hold, AnimationGroup animationGroup) {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null || client.level == null || duration <= 0) {
 			return;
@@ -83,16 +92,34 @@ public final class CinematicCamera {
 		client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 		target = client.player;
 		targetLevel = client.level;
-		shot = ClientSettings.cameraShot();
+		group = animationGroup;
+		shot = ClientSettings.cameraShot(group);
 		startYaw = client.player.getYRot();
 		elapsedTicks = 0;
 		durationTicks = duration;
 		finaleAt = hold || keyTick < 0 ? NO_FINALE : keyTick;
+		followAt = 0;
+		followUntil = 0;
 		clearance = 1.0F;
 		clearanceTime = 0.0F;
 		setPokemon(BattlePokemonLocator.find(client.level, client.player).orElse(null));
 		side = clearestSide();
 		active = true;
+	}
+
+	/**
+	 * Tera: desde el tick {@code at} la cámara pasa a un plano general con el jugador y su Pokémon, y se queda hasta
+	 * {@code until} para que se vean el cristal y la transformación.
+	 *
+	 * @param scale tamaño del cristal
+	 */
+	public static void followPokemon(PokemonEntity found, double scale, int at, int until) {
+		if (active) {
+			setPokemon(found);
+			crystalScale = scale;
+			followAt = at;
+			followUntil = until;
+		}
 	}
 
 	/** El Pokémon terminó de transformarse: la cámara pasa al encuadre final. */
@@ -127,7 +154,19 @@ public final class CinematicCamera {
 	public static CameraShot.Framing framing(float partialTick) {
 		float ticks = elapsedTicks + partialTick;
 		float finale = finaleAt == NO_FINALE ? 0.0F : Mth.clamp((ticks - finaleAt) / FINALE_MOVE_TICKS, 0.0F, 1.0F);
-		return place(shot.frame(input(partialTick, ticks, (float) Mth.smoothstep(finale), side)));
+		CameraShot.Input input = input(partialTick, ticks, (float) Mth.smoothstep(finale), side);
+		CameraShot.Framing framing = shot.frame(input);
+		if (followUntil > 0 && ticks > followAt) {
+			float moved = (float) Mth.smoothstep(Mth.clamp((ticks - followAt) / FOLLOW_MOVE_TICKS, 0.0F, 1.0F));
+			framing = mix(moved, framing, CameraShot.crystal(input, crystalScale));
+		}
+		return place(framing);
+	}
+
+	private static CameraShot.Framing mix(float t, CameraShot.Framing from, CameraShot.Framing to) {
+		return new CameraShot.Framing(from.focus().lerp(to.focus(), t), Mth.rotLerp(t, from.yaw(), to.yaw()),
+				Mth.lerp(t, from.pitch(), to.pitch()), Mth.lerp(t, from.distance(), to.distance()),
+				Mth.lerp(t, from.shoulder(), to.shoulder()));
 	}
 
 	/**
@@ -235,9 +274,10 @@ public final class CinematicCamera {
 			pokemonWidth = Mth.lerp(0.15F, pokemonWidth, pokemon.getBbWidth());
 		}
 		// Sin partículas no hay símbolo que esperar.
-		boolean showingFinale = finaleAt != NO_FINALE && ClientSettings.particlesEnabled()
+		boolean showingFinale = finaleAt != NO_FINALE && ClientSettings.particlesEnabled(group)
 				&& elapsedTicks < finaleAt + FINALE_TICKS;
-		if (elapsedTicks >= durationTicks && !AnimationPlayer.isPlaying(target) && !showingFinale) {
+		if (elapsedTicks >= durationTicks && !AnimationPlayer.isPlaying(target) && !showingFinale
+				&& elapsedTicks >= followUntil) {
 			stop();
 		}
 	}

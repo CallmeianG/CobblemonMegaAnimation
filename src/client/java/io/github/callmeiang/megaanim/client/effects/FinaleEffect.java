@@ -18,6 +18,7 @@ final class FinaleEffect {
 	private final SpiralEffect spiral;
 	private final Vec3 top;
 	private final RandomSource random;
+	private final SixSevenEffects.SixSevenSymbol joke;
 	/** Si ya se lanzó el símbolo (de MSD o el propio). */
 	private boolean symbolShown;
 	/** Emblema propio, solo si el de MSD no se pudo lanzar. */
@@ -31,8 +32,10 @@ final class FinaleEffect {
 	 * @param top   centro del símbolo
 	 * @param orb   dónde estaba la esfera
 	 * @param flash si se ve el destello blanco (no en primera persona: taparía la pantalla)
+	 * @param joke  números de la broma del 67, que sustituyen al símbolo, o {@code null} en una mega normal
 	 */
-	FinaleEffect(Vec3 feet, Vec3 top, Vec3 orb, boolean flash, RandomSource random) {
+	FinaleEffect(Vec3 feet, Vec3 top, Vec3 orb, boolean flash, SixSevenEffects.SixSevenSymbol joke, RandomSource random) {
+		this.joke = joke;
 		this.burst = new BurstEffect(feet, top, orb, flash, random);
 		this.spiral = new SpiralEffect(feet, top.subtract(0.0, SPIRAL_GAP, 0.0));
 		this.top = top;
@@ -47,6 +50,9 @@ final class FinaleEffect {
 		}
 		if (spiralRunning) {
 			spiralRunning = spiral.tick(client);
+		}
+		if (joke != null) {
+			return joke.tick(client, top, random) || burstRunning || spiralRunning;
 		}
 		if (!symbolShown && age >= SpiralEffect.RISE_TICKS) {
 			symbolShown = true;

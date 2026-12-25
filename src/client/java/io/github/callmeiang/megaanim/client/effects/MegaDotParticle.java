@@ -5,6 +5,7 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Un punto de luz controlado desde fuera. Con muchos de ellos se forman la esfera del activador ({@link OrbEffect}) y
@@ -40,6 +41,10 @@ final class MegaDotParticle extends TextureSheetParticle {
 			setPos(x, y, z);
 			ticksWithoutPlace = 0;
 		}
+	}
+
+	Vec3 position() {
+		return new Vec3(x, y, z);
 	}
 
 	/** Color (0 a 1), medio ancho en bloques y opacidad. */

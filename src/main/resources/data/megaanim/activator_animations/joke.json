@@ -1,0 +1,7 @@
+{
+  "activators": [],
+  "animation": "megaanim:six_seven",
+  "duration_ticks": 70,
+  "transform_at_tick": 34,
+  "hold_loop_from_tick": 22
+}

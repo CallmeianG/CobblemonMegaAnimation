@@ -85,7 +85,7 @@ Create `data/<namespace>/activator_animations/<file>.json`:
 | Field | Required | Meaning |
 |---|---|---|
 | `activators` | yes | Item ids that use this animation. An id starting with `#` is an item tag. Can be empty. |
-| `mechanic` | no | Battle mechanic: `mega` (default), `z_move`, `dynamax` or `tera`. An activator can have one entry per mechanic. Only `mega` plays for now; the others load, but nothing triggers them yet. |
+| `mechanic` | no | Battle mechanic: `mega` (default), `z_move`, `dynamax` or `tera`. An activator can have one entry per mechanic. Only `mega` and `tera` play for now; the others load, but nothing triggers them yet. |
 | `animation` | yes | `<namespace>:<animation name>` from step 1. |
 | `duration_ticks` | yes | Length in ticks, 1 to 1200. |
 | `transform_at_tick` | no | Key tick, from 0 to `duration_ticks - 1`. In battle the animation **holds this pose until the Pokémon has transformed**, then finishes. Without it, the animation plays straight through. |
@@ -97,7 +97,7 @@ optional field is ignored on its own.
 
 ### Several animations for one activator
 
-With `variants` (optional), each Mega Evolution rolls a die and plays one at random, never repeating the last one:
+With `variants` (optional), each use rolls a die and plays one at random, never repeating the last one:
 
 ```json
 {
@@ -115,10 +115,17 @@ With `variants` (optional), each Mega Evolution rolls a die and plays one at ran
 The entry's own animation is number 1 and the variants are 2 and up. A variant takes the same fields as the entry, except
 `activators`, and inherits nothing from it. The last number is saved with the player.
 
+### The joke animation
+
+Before anything else, every activator rolls a separate 100-sided die: on a 67, the joke animation plays instead (the "67"
+meme). It comes from `joke.json` for Mega Evolution and `joke_tera.json` for Terastallization, two normal entries with an
+empty `activators` list. Your pack can replace them with the same path. The 6 and 7 effects only go with the mod's own
+animations. To see them as an operator: `/megaanim test megaanim:six_seven` and `/megaanim test megaanim:six_seven_tera`.
+
 ### The Omni Ring and mechanics
 
 The Omni Ring works for every mechanic, so it has one file per mechanic: `omni_ring_mega.json` (with
-`"mechanic": "mega"`) and later `omni_ring_z_move.json`, and so on. When looking for an animation, each mechanic only
+`"mechanic": "mega"`), `omni_ring_tera.json` and later `omni_ring_z_move.json`, and so on. When looking for an animation, each mechanic only
 looks at its own entries. Each one's default entry is `megaanim:default` for Mega Evolution and
 `megaanim:default_<mechanic>` for the rest.
 
@@ -173,7 +180,7 @@ Use the same path as the mod's file and your pack overrides it. For example, a d
 
 Built-in entries (`data/megaanim/activator_animations/`): `default`, `bracelets`, `lysandre_ring`, `archie_anchor`,
 `diantha_mega_charm`, `maxie_glasses`, `lisia_mega_tiara`, `zinnia_mega_anklet`,
-`korrina_glove`, `may_bracelet`, `brendan_mega_cuff`, `mega_ring`, `omni_ring_mega`.
+`korrina_glove`, `may_bracelet`, `brendan_mega_cuff`, `mega_ring`, `omni_ring_mega`, `omni_ring_tera`, `tera_orb`, `joke`, `joke_tera`.
 
 ## Licensing your animations
 

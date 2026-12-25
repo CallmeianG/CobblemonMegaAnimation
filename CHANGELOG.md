@@ -2,6 +2,35 @@
 
 *Español más abajo.*
 
+## 2.0.0: The Tera Update (English)
+
+**Update the server and all clients together.** Players still on 1.3.0 will not see the Terastallization animations.
+
+### Terastallization
+
+- **Your trainer now performs an animation when a Pokémon Terastallizes in battle.** The crystal waits for the throw, so
+  everything lands at the right moment.
+- **Tera Orb:** you take the real orb off your belt, charge it and send it flying at your Pokémon. There are five
+  animations, including a punch and a volleyball spike. Each time a die picks one, never repeating your last one.
+- **Omni Ring:** the dial spins to Terastallization, the ring opens into a bow of light and you shoot a crystal arrow.
+- **Effects in the color of the Tera Type:** charge, flash, trail, impact, and shards when the crystal breaks.
+- **Cinematic camera:** it follows the throw and pulls back to show the whole crystal.
+
+### Settings
+
+- **New settings menu for every player: press K** (you can change the key in Controls) or use Mod Menu.
+- Turn animations, camera and light effects on or off, and pick the camera shot, for everything at once or separately
+  for Mega Evolution, Terastallization and the Omni Ring. Your current settings are kept.
+- The menu is fully translated into every supported language.
+- **Changed:** `/megaanim` commands are now for operators only.
+
+### And...
+
+- Whatever activator you use, there is a 1 in 100 chance of something very silly.
+- Snorlax has gone bald and blind after watching his favorite football team get relegated to the second division.
+- Ceruledge has quit LoL. It seems it was the worst decision of his life.
+- Dewott has realized that being obsessed with progressive music does not attract the females.
+
 ## 1.3.0 (English)
 
 **Update the server and all clients together.**
@@ -73,6 +102,37 @@ First release, for Minecraft 1.21.1 (Fabric), Cobblemon 1.8.4 and Cobblemon: Meg
 Out of battle, Mega Evolution is only logged; there is no animation.
 
 ---
+
+## 2.0.0: The Tera Update (Español)
+
+**Actualiza a la vez el servidor y todos los clientes.** Quien siga en la 1.3.0 no verá las animaciones de
+teracristalización.
+
+### Teracristalización
+
+- **Tu entrenador hace ahora una animación cuando un Pokémon se teracristaliza en batalla.** El cristal espera al
+  lanzamiento, así que todo llega en su momento.
+- **Orbe Teracristal:** coges el orbe de verdad de tu cinturón, lo cargas y lo lanzas hacia tu Pokémon. Hay cinco
+  animaciones, entre ellas un puñetazo y un remate de voleibol. Cada vez un dado elige una, sin repetir la última.
+- **Omniaro:** la ruleta gira hasta la teracristalización, el aro se abre en un arco de luz y disparas una flecha de
+  cristal.
+- **Efectos con el color del teratipo:** carga, destello, estela, impacto y fragmentos al romperse el cristal.
+- **Cámara cinemática:** sigue el lanzamiento y se aleja para enseñar el cristal entero.
+
+### Ajustes
+
+- **Nuevo menú de ajustes para todos los jugadores: pulsa K** (la tecla se cambia en Controles) o usa Mod Menu.
+- Activa o desactiva animaciones, cámara y efectos de luz, y elige la toma de cámara, para todo a la vez o por separado
+  para la megaevolución, la teracristalización y el Omniaro. Se conservan los ajustes que ya tenías.
+- El menú está traducido por completo a todos los idiomas del mod.
+- **Cambio:** los comandos `/megaanim` son ahora solo para operadores.
+
+### Y además...
+
+- Uses el activador que uses, hay 1 posibilidad entre 100 de que pase algo muy tonto.
+- Snorlax se ha quedado calvo y ciego por ver a su equipo favorito de fútbol irse a segunda división.
+- Ceruledge ha dejado el LoL. Parece que fue la peor decisión de su vida.
+- Dewott se dio cuenta de que obsesionarse con la música progresiva no atrae a las hembras.
 
 ## 1.3.0 (Español)
 

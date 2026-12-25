@@ -3,6 +3,7 @@ package io.github.callmeiang.megaanim;
 import io.github.callmeiang.megaanim.command.TestAnimationHandler;
 import io.github.callmeiang.megaanim.detect.MegaEvolutionDetector;
 import io.github.callmeiang.megaanim.detect.MixinCheck;
+import io.github.callmeiang.megaanim.detect.TeraDetector;
 import io.github.callmeiang.megaanim.network.MegaAnimNetworking;
 import io.github.callmeiang.megaanim.selector.ActivatorAnimationLoader;
 import io.github.callmeiang.megaanim.selector.AnimationDice;
@@ -34,6 +35,7 @@ public final class MegaAnimMod implements ModInitializer {
 		TestAnimationHandler.register();
 		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new ActivatorAnimationLoader());
 		MegaEvolutionDetector.register();
+		TeraDetector.register();
 		// Al arrancar el servidor, para que MSD ya esté cargado y el mixin aplicado.
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> MixinCheck.verify());
 		LOGGER.info("Cobblemon Mega Animations cargado.");

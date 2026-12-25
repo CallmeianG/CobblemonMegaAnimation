@@ -58,6 +58,8 @@ public final class AnimationPlayer {
 	/** Escala con la que Minecraft dibuja a los jugadores y altura de los pies en su modelo, en bloques. */
 	private static final float MODEL_SCALE = 0.9375F;
 	private static final float MODEL_FEET = 1.501F;
+	/** Distancia del hombro al codo en el modelo, en píxeles. */
+	private static final float ELBOW = 4.0F;
 
 	private AnimationPlayer() {
 	}
@@ -170,6 +172,13 @@ public final class AnimationPlayer {
 				? anchorPosition(new KeyframeAnimationPlayer(keyframes, tick), 0.0F, anchor) : null;
 	}
 
+	/** @return lo mismo en un momento entre dos ticks, para dibujar con suavidad */
+	public static Vec3 anchorPositionAt(ResourceLocation animation, float time, ActivatorAnchor anchor) {
+		int tick = Math.max(0, (int) time);
+		return PlayerAnimationRegistry.getAnimation(animation) instanceof KeyframeAnimation keyframes
+				? anchorPosition(new KeyframeAnimationPlayer(keyframes, tick), Math.max(0.0F, time - tick), anchor) : null;
+	}
+
 	/** Repite las transformaciones con las que se dibuja el jugador: las de playerAnimator y las del modelo. */
 	private static Vec3 anchorPosition(IAnimation animation, float tickDelta, ActivatorAnchor anchor) {
 		animation.setupAnim(tickDelta);
@@ -178,7 +187,7 @@ public final class AnimationPlayer {
 		Vec3f pivot = animation.get3DTransform(anchor.part, TransformType.POSITION, tickDelta,
 				new Vec3f(anchor.pivotX, anchor.pivotY, anchor.pivotZ));
 		Vec3f limb = animation.get3DTransform(anchor.part, TransformType.ROTATION, tickDelta, Vec3f.ZERO);
-		Vector3f point = new Matrix4f()
+		Matrix4f matrix = new Matrix4f()
 				.translate(move.getX(), move.getY() + BODY_PIVOT, move.getZ())
 				.rotateZ(turn.getZ()).rotateY(turn.getY()).rotateX(turn.getX())
 				.translate(0.0F, -BODY_PIVOT, 0.0F)
@@ -186,8 +195,15 @@ public final class AnimationPlayer {
 				.translate(0.0F, -MODEL_FEET, 0.0F)
 				.scale(1.0F / 16.0F)
 				.translate(pivot.getX(), pivot.getY(), pivot.getZ())
-				.rotateZ(limb.getZ()).rotateY(limb.getY()).rotateX(limb.getX())
-				.transformPosition(new Vector3f(anchor.x, anchor.y, anchor.z));
+				.rotateZ(limb.getZ()).rotateY(limb.getY()).rotateX(limb.getX());
+		if (anchor.followsElbow()) {
+			// En las flexiones, X es la dirección del eje e Y el ángulo; el codo está a ELBOW píxeles del hombro.
+			Vec3f bend = animation.get3DTransform(anchor.part, TransformType.BEND, tickDelta, Vec3f.ZERO);
+			matrix.translate(0.0F, ELBOW, 0.0F)
+					.rotate(bend.getY(), (float) Math.cos(bend.getX()), 0.0F, (float) -Math.sin(bend.getX()))
+					.translate(0.0F, -ELBOW, 0.0F);
+		}
+		Vector3f point = matrix.transformPosition(new Vector3f(anchor.x, anchor.y, anchor.z));
 		return new Vec3(point.x, point.y, -point.z);
 	}
 

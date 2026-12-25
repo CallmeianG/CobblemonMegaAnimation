@@ -1,11 +1,8 @@
 package io.github.callmeiang.megaanim.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import io.github.callmeiang.megaanim.MegaAnimMod;
-import io.wispforest.accessories.api.client.AccessoriesRendererRegistry;
 import io.wispforest.accessories.api.client.AccessoryRenderer;
 import io.wispforest.accessories.api.slot.SlotReference;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -24,9 +21,7 @@ import org.joml.Vector3f;
  * <p>El Omniaro lo dibuja Mega Showdown. Aquí no se toca su código: se toma el dibujador que registró en Accessories,
  * se envuelve en uno que gira el aro sobre el eje del antebrazo y luego le llama para que lo dibuje como siempre.</p>
  *
- * <p>Parte frágil: para que el cambio valga sin recargar los recursos, llama a
- * {@link AccessoriesRendererRegistry#onReload()}, que Accessories marca como interno. Si algo falla, el aro se dibuja
- * como siempre, sin girar.</p>
+ * <p>El enlace con Accessories está en {@link AccessoryRenderHooks}.</p>
  */
 public final class OmniRingSpin {
 
@@ -34,35 +29,12 @@ public final class OmniRingSpin {
 	/** Centro del brazo respecto a su pivote, en píxeles del modelo, hacia fuera del cuerpo. */
 	private static final float ARM_CENTER_X = 1.0F;
 
-	private static boolean wrapped;
-
 	private OmniRingSpin() {
 	}
 
-	/** Envuelve el dibujador en cuanto Accessories lo tenga cargado (tras la primera carga de recursos). */
+	/** Pide envolver el dibujador del Omniaro ({@link AccessoryRenderHooks}). */
 	public static void register() {
-		ClientTickEvents.END_CLIENT_TICK.register(client -> wrapOnce());
-	}
-
-	private static void wrapOnce() {
-		if (wrapped) {
-			return;
-		}
-		AccessoryRenderer original = AccessoriesRendererRegistry.getRenderer(OMNI_RING);
-		if (original == null) {
-			return; // aún no se ha cargado
-		}
-		wrapped = true;
-		if (original instanceof Spinning) {
-			return;
-		}
-		try {
-			AccessoriesRendererRegistry.registerRenderer(OMNI_RING, () -> new Spinning(original));
-			AccessoriesRendererRegistry.onReload();
-			MegaAnimMod.LOGGER.info("Omniaro: el aro girará en la ruleta.");
-		} catch (RuntimeException | LinkageError e) {
-			MegaAnimMod.LOGGER.warn("Omniaro: no se pudo preparar el giro del aro; se dibuja sin girar.", e);
-		}
+		AccessoryRenderHooks.wrap(OMNI_RING, Spinning::new);
 	}
 
 	/** Dibujador de Mega Showdown con el giro de la ruleta delante. */

@@ -3,11 +3,14 @@ package io.github.callmeiang.megaanim.command;
 import io.github.callmeiang.megaanim.detect.ActivatorLookup;
 import io.github.callmeiang.megaanim.network.MegaAnimNetworking;
 import io.github.callmeiang.megaanim.network.PlayAnimationPayload;
+import io.github.callmeiang.megaanim.network.TeraEffectsPayload;
 import io.github.callmeiang.megaanim.network.TestAnimationRequestPayload;
 import io.github.callmeiang.megaanim.selector.ActivatorAnimation;
 import io.github.callmeiang.megaanim.selector.ActivatorAnimations;
-import io.github.callmeiang.megaanim.selector.AnimationDice;
+import io.github.callmeiang.megaanim.selector.AnimationGroup;
 import io.github.callmeiang.megaanim.selector.AnimationSelector;
+import io.github.callmeiang.megaanim.selector.JokeDice;
+import io.github.callmeiang.megaanim.selector.Mechanic;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -51,9 +54,9 @@ public final class TestAnimationHandler {
 		}
 		// Sin pausa en el momento clave: aquí no hay Pokémon que se transforme y al que esperar.
 		if (requested.isEmpty()) {
-			ActivatorAnimation chosen = AnimationDice.roll(player,
-					AnimationSelector.select(ActivatorLookup.findMegaActivator(player)));
-			MegaAnimNetworking.broadcast(player, chosen.animation(), chosen.durationTicks(), keyTick(chosen),
+			ActivatorAnimation equipped = AnimationSelector.select(ActivatorLookup.findMegaActivator(player));
+			ActivatorAnimation chosen = JokeDice.roll(player, equipped);
+			MegaAnimNetworking.broadcast(player, AnimationGroup.of(equipped), chosen.animation(), chosen.durationTicks(), keyTick(chosen),
 					PlayAnimationPayload.NO_TICK, false, 0, chosen.activatorPosition());
 			player.sendSystemMessage(Component.translatable("megaanim.command.test.sent_selected",
 					chosen.animation().toString(), chosen.id().toString()));
@@ -63,12 +66,19 @@ public final class TestAnimationHandler {
 		Optional<ActivatorAnimation> entry = ActivatorAnimations.findByAnimation(animation);
 		int duration = entry.map(ActivatorAnimation::durationTicks).orElse(MegaAnimNetworking.FALLBACK_DURATION_TICKS);
 		int keyTick = entry.map(TestAnimationHandler::keyTick).orElse(PlayAnimationPayload.NO_TICK);
-		MegaAnimNetworking.broadcast(player, animation, duration, keyTick, PlayAnimationPayload.NO_TICK, false, 0,
+		MegaAnimNetworking.broadcast(player, AnimationGroup.of(animation), animation, duration, keyTick,
+				PlayAnimationPayload.NO_TICK, false, 0,
 				entry.flatMap(ActivatorAnimation::activatorPosition));
+		if (entry.filter(e -> e.mechanic() == Mechanic.TERA).isPresent()) {
+			MegaAnimNetworking.broadcastTeraEffects(player, "stellar", TeraEffectsPayload.NO_POKEMON);
+		}
 		player.sendSystemMessage(Component.translatable("megaanim.command.test.sent", animation.toString()));
 	}
 
 	private static int keyTick(ActivatorAnimation entry) {
+		if (entry.mechanic() != Mechanic.MEGA) {
+			return PlayAnimationPayload.NO_TICK; // los efectos del momento clave son solo de la mega
+		}
 		return entry.transformAtTick().orElse(PlayAnimationPayload.NO_TICK);
 	}
 }

@@ -75,10 +75,15 @@ final class OrbEffect {
 	 * Acerca un poco la esfera a la cámara, en línea recta: se ve en el mismo punto de la pantalla, pero el brazo o la
 	 * cabeza ya no la cortan por la mitad.
 	 */
-	private static Vec3 towardsCamera(Minecraft client, Vec3 activator) {
+	static Vec3 towardsCamera(Minecraft client, Vec3 activator) {
+		return towardsCamera(client, activator, CAMERA_PULL);
+	}
+
+	/** @param pull cuánto se acerca, en bloques */
+	static Vec3 towardsCamera(Minecraft client, Vec3 activator, double pull) {
 		Vec3 toCamera = client.gameRenderer.getMainCamera().getPosition().subtract(activator);
 		double distance = toCamera.length();
-		return distance < 2.0 * CAMERA_PULL ? activator : activator.add(toCamera.scale(CAMERA_PULL / distance));
+		return distance < 2.0 * pull ? activator : activator.add(toCamera.scale(pull / distance));
 	}
 
 	/** Estalla: el núcleo desaparece en el destello y los anillos salen hacia fuera. */

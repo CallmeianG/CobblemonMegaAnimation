@@ -1,0 +1,9 @@
+{
+  "activators": [
+    "#mega_showdown:omni_ring"
+  ],
+  "mechanic": "tera",
+  "animation": "megaanim:omni_ring_tera",
+  "duration_ticks": 82,
+  "transform_at_tick": 58
+}

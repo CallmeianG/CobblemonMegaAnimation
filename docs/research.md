@@ -292,6 +292,16 @@ Otros eventos públicos de MSD (no relevantes, fuera de alcance): `DynamaxStartC
   Si se rompe tras actualizar Cobblemon, revisar con `javap` `BattleActor.writeShowdownResponse`,
   `PokemonBattle.checkForInputDispatch` y `MoveActionResponse`.
 
+**Cuarto mixin (tera): `mixin.TerastallizeInstructionMixin`**
+- Qué engancha: el principio (`HEAD`) de `com.cobblemon.mod.common.battles.interpreter.instructions.TerastallizeInstruction.invoke(PokemonBattle)`.
+- Por qué: con `TERASTALLIZATION`, MSD pone el cristal (`play_tera`) en el acto, el aspecto de la tera a 1,5 s y quita el
+  cristal a 3 s. La animación de la Teraesfera, que empezaba con el mismo evento, quedaba tapada.
+- Cómo retrasa: `invoke` pone la tera en la cola de la batalla. Justo antes, `TeraDetector.beforeTera` pone en esa cola
+  (`PokemonBattle.dispatch`, público) la animación, que devuelve un `WaitDispatch` de `transform_at_tick` ticks. MSD no se toca.
+- Medido en un combate contra un Pokémon salvaje con 58 ticks: 2,9 s entre el inicio de la animación y el evento.
+- `WaitDispatch` cuenta tiempo real, no ticks: si el servidor va lento, la espera no se alarga.
+- `require = 0`: si Cobblemon cambia el método, la animación vuelve a empezar con `TERASTALLIZATION`, sin espera.
+
 **Entrar a mitad de una animación (Fase 3):** `EntityTrackingEvents.START_TRACKING` se dispara al principio de
 `ServerEntity.addPairing`, **antes** de que el cliente reciba al jugador que empieza a ver. Por eso el aviso
 se anota y el paquete se envía al final del tick (`ActiveAnimations`).
@@ -326,7 +336,8 @@ se anota y el paquete se envía al final del tick (`ActiveAnimations`).
 - Solución: el servidor **no registra ningún comando**. `/megaanim` vive solo en el cliente
   (`MegaAnimClientCommand`). `test [animación]` manda el paquete `TestAnimationRequestPayload` (cliente → servidor),
   y `command.TestAnimationHandler` comprueba `hasPermissions(2)` y lanza la animación.
-- El permiso de `test` en el cliente solo oculta la opción; quien decide es el servidor.
+- Todo `/megaanim` es solo para operadores: la raíz lleva `requires(hasPermission(2))` en el cliente. Eso solo lo oculta;
+  en `test`, que afecta a los demás, quien decide es el servidor. Los demás jugadores usan el menú (tecla K).
 - Textos: claves de traducción en `assets/megaanim/lang/`, también las que manda el servidor
   (`Component.translatable`), así que cada jugador las ve en el idioma de su juego.
   - Idiomas: `en_us`, `es_es`, `es_mx` (copiado a `es_ar`, `es_cl`, `es_ec`, `es_uy` y `es_ve`), `pt_br`, `ru_ru` y
@@ -404,6 +415,18 @@ también con `/reload`):
 - El último número va por entrada y se guarda en el jugador con la Data Attachment API de Fabric
   (`megaanim:last_rolls`, persistente y `copyOnDeath`).
 
+### Broma del 67 (`JokeDice`)
+- Dado aparte de 100 caras para cualquier activador; con un 67 sale la entrada `megaanim:joke` (mega) o
+  `megaanim:joke_tera`. Se tira antes que `AnimationDice`, no recuerda la tirada y, si sale, el otro no gasta la suya.
+  Comprobado con 20.000 tiradas de cada una: 182 y 210 bromas.
+- El apartado del menú es el del activador equipado, no el de la broma: por eso `MegaAnimNetworking.broadcast` recibe el
+  `AnimationGroup`.
+- Mega (`SixSevenEffects`): el gesto se repite con `hold_loop_from_tick` hasta el cambio de forma. Los efectos siguen el
+  tick de la animación, y el lanzamiento está después de la pausa, así que no necesitan saber cuándo se suelta.
+- Tera (`TeraEffects` con el guion `SIX_SEVEN`): se lanza el «67» en vez de la esfera, que se queda en el cinturón. Vale
+  igual para la Teraesfera y el Omniaro.
+- Sin sonido, por decisión del autor.
+
 ### Mecánicas y Omniaro (`mechanic`, 1.3.0)
 - `mechanic` (opcional, por defecto `mega`): `mega`, `z_move`, `dynamax` o `tera` (enum `Mechanic`). Un valor
   desconocido salta el archivo con un aviso, para que no se reproduzca como mega por error.
@@ -418,6 +441,9 @@ también con `/reload`):
 - `OmniRingSpin`: toma el dibujador que MSD registró en Accessories para `mega_showdown:omni_ring` (sin nombrar ninguna
   clase de MSD), lo envuelve y gira la PoseStack sobre el eje del brazo principal antes de llamarlo. Para que valga sin
   recargar recursos llama a `AccessoriesRendererRegistry.onReload()` (marcado como interno); si falla, el aro no gira.
+- Tera con el Omniaro (`omni_ring_tera`): el aro no lleva esfera, así que tras la ruleta despliega un arco de luz y lanza
+  una flecha de cristal (geometría propia, `RenderType.debugQuads()`). Usa el mismo guion que la Teraesfera
+  (`TeraOrbPath`, con `arrow`) y la misma espera en la cola de la batalla.
 - MSD no dibuja el Omniaro mientras el jugador sostiene en la mano un activador (pulsera, Aro Z, Dynamax Band u
   Omniaro): es su comportamiento normal.
 
@@ -559,8 +585,19 @@ Verificado en las fuentes de owo-lib 0.12.15.4+1.21 (`ConfigAP`, `ConfigWrapper`
     (`ConfigEnumButton`). Su texto sale de `.option.cameraShot.value.<valor en minúsculas>` (verificado en
     `ConfigEnumButton.updateMessage`); el comando `/megaanim estado` usa las mismas claves.
   - Los nombres de las tomas en los comandos son `megaanim.command.name.shot.<toma>` (`CommandNames.shots`).
+- Apartados del menú: `@Nest` + `@Expanded` por cada `AnimationGroup` (mega, tera, Omniaro).
+  - Claves: `.category.<apartado>` (y `.tooltip`), `.option.<apartado>.<campo>`; los valores de `GroupShot` usan
+    `.enum.groupShot.<valor>`, que `ConfigEnumButton` busca si no hay clave propia de la opción.
+  - Los archivos de antes, sin apartados, siguen valiendo: lo que falta toma su valor por defecto (probado).
+  - El apartado lo decide el servidor con los datos (`AnimationGroup.of`) y lo manda en `AnimationGroupPayload`, justo
+    antes de `PlayAnimationPayload`. Con un servidor anterior, el cliente lo deduce del nombre de la animación.
+  - Mecánica nueva: un valor en `AnimationGroup`, su campo en el modelo, su `Group` en `MegaAnimConfig` (y en
+    `onSwitched`), su caso en `ClientSettings.options` y sus textos.
+- owo-lib solo trae inglés para sus propios textos (activado, buscar, listo...). Se traducen en nuestros archivos de
+  idioma (`text.owo.config.*`); también se ven en los menús de owo de otros mods. Los botones de abajo son estrechos:
+  textos de unas seis letras como mucho.
 - `ClientSettings` es la única clase que usa la config: el resto del mod no ve owo.
-- Al apagar animaciones o cámara, desde el comando o desde la pantalla, `subscribeTo...` avisa y `MegaAnimClient`
+- Al apagar animaciones o cámara, desde el comando o desde la pantalla, `onSwitched` avisa y `MegaAnimClient`
   corta lo que esté en marcha. Las chispas se comprueban al crearlas.
 - El archivo viejo `config/megaanim-client.json` (antes de owo) ya no se lee; el mod aún no está publicado.
 - Mod Menu 11.0.5 (`com.terraformersmc:modmenu`, maven.terraformersmc.com, MIT): `minecraft >= 1.21-beta.2`.

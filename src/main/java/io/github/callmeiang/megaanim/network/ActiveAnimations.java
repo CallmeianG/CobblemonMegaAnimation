@@ -1,5 +1,6 @@
 package io.github.callmeiang.megaanim.network;
 
+import io.github.callmeiang.megaanim.selector.AnimationGroup;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
@@ -29,6 +30,7 @@ final class ActiveAnimations {
 
 	/** Estado de una animación en curso. {@code releaseGameTime} solo cambia al soltar la pausa. */
 	private static final class Entry {
+		private final AnimationGroup group;
 		private final ResourceLocation animation;
 		private final int durationTicks;
 		private final int keyTick;
@@ -39,8 +41,9 @@ final class ActiveAnimations {
 		private final long startGameTime;
 		private long releaseGameTime = NOT_RELEASED;
 
-		private Entry(ResourceLocation animation, int durationTicks, int keyTick, int loopFromTick, boolean holdAtKey,
+		private Entry(AnimationGroup group, ResourceLocation animation, int durationTicks, int keyTick, int loopFromTick, boolean holdAtKey,
 					  int expectedHoldTicks, Optional<Vec3> activatorPosition, long startGameTime) {
+			this.group = group;
 			this.animation = animation;
 			this.durationTicks = durationTicks;
 			this.keyTick = keyTick;
@@ -97,9 +100,9 @@ final class ActiveAnimations {
 	}
 
 	/** Anota que este jugador acaba de empezar una animación. */
-	static void started(ServerPlayer player, ResourceLocation animation, int durationTicks, int keyTick,
+	static void started(ServerPlayer player, AnimationGroup group, ResourceLocation animation, int durationTicks, int keyTick,
 						int loopFromTick, boolean holdAtKey, int expectedHoldTicks, Optional<Vec3> activatorPosition) {
-		ACTIVE.put(player.getUUID(), new Entry(animation, durationTicks, keyTick, loopFromTick, holdAtKey,
+		ACTIVE.put(player.getUUID(), new Entry(group, animation, durationTicks, keyTick, loopFromTick, holdAtKey,
 				expectedHoldTicks, activatorPosition, gameTime(player.server)));
 	}
 
@@ -129,6 +132,7 @@ final class ActiveAnimations {
 				ACTIVE.remove(join.animatedPlayerId()); // caducada
 				continue;
 			}
+			MegaAnimNetworking.send(join.viewer(), new AnimationGroupPayload(join.animatedPlayerId(), entry.group.id()));
 			MegaAnimNetworking.send(join.viewer(), new PlayAnimationPayload(join.animatedPlayerId(), entry.animation,
 					(int) tick, entry.keyTick, entry.loopFromTick, entry.holding(), entry.expectedHoldTicks,
 					entry.activatorPosition));

@@ -4,10 +4,11 @@ import io.github.callmeiang.megaanim.client.camera.CinematicCamera;
 import io.github.callmeiang.megaanim.client.command.MegaAnimClientCommand;
 import io.github.callmeiang.megaanim.client.effects.MegaKeyMomentEffects;
 import io.github.callmeiang.megaanim.client.effects.MegaParticles;
+import io.github.callmeiang.megaanim.client.effects.TeraEffects;
 import io.github.callmeiang.megaanim.client.network.ClientAnimationReceiver;
+import io.github.callmeiang.megaanim.selector.AnimationGroup;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 
 /** Punto de entrada del cliente. */
@@ -17,32 +18,34 @@ public final class MegaAnimClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		ClientSettings.load();
 		// Apagar algo, desde un comando o desde la pantalla de ajustes, corta lo que esté en marcha.
-		ClientSettings.onAnimationsChanged(enabled -> {
-			if (!enabled) {
-				stopAllAnimations();
-			}
-		});
-		ClientSettings.onCameraChanged(enabled -> {
-			if (!enabled) {
-				CinematicCamera.stop(); // si estaba girando, se devuelve la vista ya
-			}
-		});
+		ClientSettings.onSwitched(MegaAnimClient::stopDisabled);
+		AnimationGroups.register();
 		AnimationPlayer.registerLayer();
 		MegaParticles.register();
 		MegaKeyMomentEffects.register();
 		CinematicCamera.register();
 		MegaAnimClientCommand.register();
 		ClientAnimationReceiver.register();
+		AccessoryRenderHooks.register();
 		OmniRingSpin.register();
+		TeraOrbInHand.register();
+		TeraEffects.register();
 	}
 
-	private static void stopAllAnimations() {
-		ClientLevel level = Minecraft.getInstance().level;
-		if (level != null) { // en el menú principal no hay nada en marcha
-			for (AbstractClientPlayer player : level.players()) {
+	/** Corta las animaciones y la cámara en marcha que los ajustes acaban de apagar. */
+	private static void stopDisabled() {
+		Minecraft client = Minecraft.getInstance();
+		if (client.level == null || client.player == null) {
+			return; // en el menú principal no hay nada en marcha
+		}
+		for (AbstractClientPlayer player : client.level.players()) {
+			if (!ClientSettings.animationsEnabled(AnimationGroups.of(player.getUUID()))) {
 				AnimationPlayer.stop(player);
 			}
 		}
-		CinematicCamera.stop();
+		AnimationGroup own = AnimationGroups.of(client.player.getUUID());
+		if (!ClientSettings.animationsEnabled(own) || !ClientSettings.cameraEnabled(own)) {
+			CinematicCamera.stop(); // se devuelve la vista ya
+		}
 	}
 }

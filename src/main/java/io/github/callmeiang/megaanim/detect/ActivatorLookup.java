@@ -9,6 +9,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.function.Predicate;
+
 /**
  * Busca el activador de mega que lleva equipado un jugador.
  *
@@ -19,6 +21,7 @@ public final class ActivatorLookup {
 
 	private static final TagKey<Item> MEGA_BRACELET = tag("mega_bracelet");
 	private static final TagKey<Item> OMNI_RING = tag("omni_ring");
+	private static final TagKey<Item> TERA_ORB = tag("tera_orb");
 
 	private ActivatorLookup() {
 	}
@@ -27,14 +30,22 @@ public final class ActivatorLookup {
 		return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("mega_showdown", path));
 	}
 
-	/** @return el activador equipado, o {@link ItemStack#EMPTY} si no hay ninguno */
+	/** @return el activador de mega equipado, o {@link ItemStack#EMPTY} si no hay ninguno */
 	public static ItemStack findMegaActivator(ServerPlayer player) {
+		return findEquipped(player, stack -> stack.is(MEGA_BRACELET) || stack.is(OMNI_RING));
+	}
+
+	/** @return la Teraesfera equipada (u otro activador de tera), o {@link ItemStack#EMPTY} si no hay ninguno */
+	public static ItemStack findTeraActivator(ServerPlayer player) {
+		return findEquipped(player, stack -> stack.is(TERA_ORB) || stack.is(OMNI_RING));
+	}
+
+	private static ItemStack findEquipped(ServerPlayer player, Predicate<ItemStack> activator) {
 		AccessoriesCapability capability = AccessoriesCapability.get(player);
 		if (capability == null) {
 			return ItemStack.EMPTY;
 		}
-		SlotEntryReference found = capability.getFirstEquipped(
-				stack -> stack.is(MEGA_BRACELET) || stack.is(OMNI_RING));
+		SlotEntryReference found = capability.getFirstEquipped(activator);
 		return found == null ? ItemStack.EMPTY : found.stack();
 	}
 }

@@ -162,6 +162,34 @@ public enum CameraShot {
 
 	abstract Framing frame(Input in);
 
+	/** Medidas del cristal de tera de Mega Showdown a tamaño 1, en bloques: radio con los pilares inclinados y alto. */
+	private static final double CRYSTAL_RADIUS = 2.8;
+	private static final double CRYSTAL_HEIGHT = 8.0;
+
+	/**
+	 * Plano general de la tera, de lado: entran el jugador y el cristal entero, con la cámara siempre fuera de él. No se
+	 * elige en los ajustes: la usa {@link CinematicCamera#followPokemon}.
+	 *
+	 * @param crystalScale tamaño del cristal (1 = el del modelo de Mega Showdown)
+	 */
+	static Framing crystal(Input in, double crystalScale) {
+		Vec3 feet = in.feet();
+		Vec3 pokemon = in.pokemon() != null ? in.pokemon()
+				: feet.add(Vec3.directionFromRotation(0.0F, in.startYaw()).scale(4.0));
+		Vec3 between = pokemon.subtract(feet);
+		double separation = Math.sqrt(between.horizontalDistanceSqr());
+		float line = separation < 0.5 ? in.startYaw() + 90.0F : yawOf(between.x, between.z);
+		double radius = CRYSTAL_RADIUS * crystalScale;
+		double height = CRYSTAL_HEIGHT * crystalScale;
+		double halfWidth = (separation + radius + 1.0) / 2.0;
+		double distance = Math.max(halfWidth / 1.15, height * 0.5 / 0.65) + radius * 0.6;
+		// Del borde de detrás del jugador al borde lejano del cristal.
+		Vec3 middle = separation < 0.5 ? feet
+				: feet.add(between.x / separation * (halfWidth - 1.0), 0.0, between.z / separation * (halfWidth - 1.0));
+		Vec3 focus = new Vec3(middle.x, feet.y + between.y / 2.0 + height * 0.4, middle.z);
+		return new Framing(focus, line - 80.0F * in.side(), 4.0F, (float) distance, 0.0F);
+	}
+
 	/** @return el nombre de la toma en la config y en las claves de traducción */
 	public String id() {
 		return name().toLowerCase(Locale.ROOT);

@@ -32,6 +32,13 @@ public final class MegaParticles {
 	/** Disco macizo para los destellos ({@link MegaShapeParticle}). */
 	public static final SimpleParticleType MEGA_FLASH = FabricParticleTypes.simple(true);
 
+	/** Fragmento de cristal de la tera ({@link MegaShapeParticle}). */
+	public static final SimpleParticleType TERA_SHARD = FabricParticleTypes.simple(true);
+
+	/** Números de la animación de broma ({@link SixSevenDigits}), controlados como {@link #MEGA_DOT}. */
+	public static final SimpleParticleType DIGIT_SIX = FabricParticleTypes.simple(true);
+	public static final SimpleParticleType DIGIT_SEVEN = FabricParticleTypes.simple(true);
+
 	private MegaParticles() {
 	}
 
@@ -42,14 +49,17 @@ public final class MegaParticles {
 		register("mega_star", MEGA_STAR);
 		register("mega_bubble", MEGA_BUBBLE);
 		register("mega_flash", MEGA_FLASH);
+		register("tera_shard", TERA_SHARD);
+		register("digit_six", DIGIT_SIX);
+		register("digit_seven", DIGIT_SEVEN);
 		ParticleFactoryRegistry registry = ParticleFactoryRegistry.getInstance();
 		registry.register(MEGA_SPARK,
 				sprites -> (type, level, x, y, z, dx, dy, dz) -> new MegaSparkParticle(level, x, y, z, dx, dy, dz, sprites));
-		registry.register(MEGA_DOT,
-				sprites -> (type, level, x, y, z, dx, dy, dz) -> new MegaDotParticle(level, x, y, z, sprites));
-		registry.register(MEGA_ORB,
-				sprites -> (type, level, x, y, z, dx, dy, dz) -> new MegaDotParticle(level, x, y, z, sprites));
-		for (SimpleParticleType shape : new SimpleParticleType[] {MEGA_STAR, MEGA_BUBBLE, MEGA_FLASH}) {
+		for (SimpleParticleType dot : new SimpleParticleType[] {MEGA_DOT, MEGA_ORB, DIGIT_SIX, DIGIT_SEVEN}) {
+			registry.register(dot, sprites -> (type, level, x, y, z, dx, dy, dz) ->
+					new MegaDotParticle(level, x, y, z, sprites));
+		}
+		for (SimpleParticleType shape : new SimpleParticleType[] {MEGA_STAR, MEGA_BUBBLE, MEGA_FLASH, TERA_SHARD}) {
 			registry.register(shape, sprites -> (type, level, x, y, z, dx, dy, dz) ->
 					new MegaShapeParticle(level, x, y, z, dx, dy, dz, sprites));
 		}

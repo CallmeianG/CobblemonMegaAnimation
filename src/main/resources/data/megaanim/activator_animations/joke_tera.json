@@ -1,0 +1,7 @@
+{
+  "activators": [],
+  "mechanic": "tera",
+  "animation": "megaanim:six_seven_tera",
+  "duration_ticks": 74,
+  "transform_at_tick": 56
+}

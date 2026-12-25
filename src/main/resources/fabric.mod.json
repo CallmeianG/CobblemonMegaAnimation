@@ -3,7 +3,7 @@
   "id": "megaanim",
   "version": "${version}",
   "name": "Cobblemon Mega Animations",
-  "description": "Player animations for Mega Evolution in Cobblemon: Mega Showdown. Each activator has its own animation, with an orb of light, rising spirals and cinematic camera shots.",
+  "description": "Player animations for Mega Evolution and Terastallization in Cobblemon: Mega Showdown. Each activator has its own, with light effects and cinematic camera shots.",
   "authors": [
     "CallmeianG"
   ],

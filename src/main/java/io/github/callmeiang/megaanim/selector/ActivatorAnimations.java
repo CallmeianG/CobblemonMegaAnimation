@@ -28,6 +28,18 @@ public final class ActivatorAnimations {
 				: ResourceLocation.fromNamespaceAndPath(MegaAnimMod.MOD_ID, "default_" + mechanic.id());
 	}
 
+	/** Animación de broma de cada mecánica: {@code megaanim:joke} para la mega, {@code megaanim:joke_<id>} para el resto. */
+	public static ResourceLocation jokeId(Mechanic mechanic) {
+		return ResourceLocation.fromNamespaceAndPath(MegaAnimMod.MOD_ID,
+				mechanic == Mechanic.MEGA ? "joke" : "joke_" + mechanic.id());
+	}
+
+	/** @return la entrada de la broma de esa mecánica, si los datos la tienen; la lanza {@link JokeDice} */
+	static Optional<ActivatorAnimation> joke(Mechanic mechanic) {
+		ResourceLocation id = jokeId(mechanic);
+		return current.all().stream().filter(entry -> entry.id().equals(id) && entry.mechanic() == mechanic).findFirst();
+	}
+
 	/** Un ítem dentro de una mecánica: el mismo ítem puede tener una animación en cada una. */
 	record ItemKey(Mechanic mechanic, ResourceLocation item) {
 	}

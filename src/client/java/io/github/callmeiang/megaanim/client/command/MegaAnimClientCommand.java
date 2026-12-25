@@ -28,15 +28,16 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * Comando único {@code /megaanim}. Vive solo en el cliente:
+ * Comando único {@code /megaanim}, <b>solo para operadores</b>: a los demás jugadores ni les aparece, y ajustan lo suyo
+ * en la pantalla de ajustes ({@link SettingsScreenOpener}). Vive solo en el cliente:
  *
  * <ul>
- *   <li>{@code activar|desactivar|estado}: animaciones de mega para este jugador.</li>
+ *   <li>{@code activar|desactivar|estado}: animaciones para este jugador (ajuste general).</li>
  *   <li>{@code camara activar|desactivar}: cámara cinemática para este jugador.</li>
  *   <li>{@code camara <toma>}: elige la toma de esa cámara ({@link CameraShot}) y la enciende.</li>
  *   <li>{@code info}: lista los comandos y para qué sirven.</li>
  *   <li>{@code config}: abre la pantalla de ajustes de owo-lib (la misma de Mod Menu, que es opcional).</li>
- *   <li>{@code test [animación]} (operadores): pide la animación al servidor con
+ *   <li>{@code test [animación]}: pide la animación al servidor con
  *       {@link TestAnimationRequestPayload}; el servidor comprueba el permiso ({@code TestAnimationHandler}).</li>
  * </ul>
  *
@@ -63,6 +64,7 @@ public final class MegaAnimClientCommand {
 		SettingsScreenOpener.register();
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			LiteralArgumentBuilder<FabricClientCommandSource> root = ClientCommandManager.literal(MegaAnimMod.MOD_ID)
+					.requires(MegaAnimClientCommand::isOperator)
 					.executes(MegaAnimClientCommand::info);
 			// Se registran los nombres de todos los idiomas, pero cada uno solo se ofrece (y se acepta) mientras es
 			// el del idioma actual o el inglés: así el autocompletado sigue al idioma aunque se cambie sin salir.
@@ -102,9 +104,8 @@ public final class MegaAnimClientCommand {
 				root.then(localized(CommandNames::config, name).executes(MegaAnimClientCommand::openSettings));
 			}
 			for (String name : names(languages, CommandNames::test)) {
-				// El permiso aquí solo oculta la opción; quien decide de verdad es el servidor.
-				root.then(ClientCommandManager.literal(name)
-						.requires(source -> CommandNames.isActive(CommandNames::test, name) && isOperator(source))
+				// El permiso de la raíz solo oculta el comando; quien decide de verdad es el servidor.
+				root.then(localized(CommandNames::test, name)
 						.executes(context -> requestTest(context, Optional.empty()))
 						.then(ClientCommandManager.argument(ANIMATION_ARGUMENT, ResourceLocationArgument.id())
 								.executes(context -> requestTest(context, Optional.of(
@@ -131,6 +132,7 @@ public final class MegaAnimClientCommand {
 																			   String name) {
 		return ClientCommandManager.literal(name).requires(source -> CommandNames.isActive(role, name));
 	}
+
 	private static boolean isOperator(FabricClientCommandSource source) {
 		return source.hasPermission(Commands.LEVEL_GAMEMASTERS);
 	}
@@ -212,12 +214,10 @@ public final class MegaAnimClientCommand {
 		line(source, names.status(), "megaanim.info.cmd.status");
 		line(source, names.config(), "megaanim.info.cmd.config");
 		line(source, names.info(), "megaanim.info.cmd.info");
-		if (isOperator(source)) {
-			source.sendFeedback(Component.empty());
-			source.sendFeedback(section("megaanim.info.section.operator"));
-			line(source, names.test(), "megaanim.info.cmd.test");
-			line(source, names.test() + " megaanim:mega_bracelet", "megaanim.info.cmd.test_animation");
-		}
+		source.sendFeedback(Component.empty());
+		source.sendFeedback(section("megaanim.info.section.operator"));
+		line(source, names.test(), "megaanim.info.cmd.test");
+		line(source, names.test() + " megaanim:mega_bracelet", "megaanim.info.cmd.test_animation");
 
 		source.sendFeedback(Component.empty());
 		source.sendFeedback(Component.literal("  ")

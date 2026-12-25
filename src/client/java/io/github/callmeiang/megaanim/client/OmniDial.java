@@ -28,6 +28,7 @@ public final class OmniDial {
 		}
 		return switch (animation.getPath()) {
 			case "omni_ring_mega" -> new int[]{11, 18, 25, 29};
+			case "omni_ring_tera" -> new int[]{10, 16, 22};
 			default -> NONE;
 		};
 	}
@@ -45,6 +46,12 @@ public final class OmniDial {
 			float progress = Math.clamp((time - (click - TURN_TICKS)) / TURN_TICKS, 0.0F, 1.0F);
 			float eased = 1.0F - (1.0F - progress) * (1.0F - progress); // frena al encajar
 			angle += STEP_DEGREES * eased;
+		}
+		TeraOrbPath path = TeraOrbPath.of(animation);
+		if (path != null) {
+			// Mientras se tensa el arco sigue girando: varias vueltas, y acaba como empezó para no dar un salto al final.
+			float progress = Math.clamp((time - path.charge()) / (path.release() - path.charge()), 0.0F, 1.0F);
+			angle += (4 * 360.0F - STEP_DEGREES * clicks.length) * progress * progress * (3.0F - 2.0F * progress);
 		}
 		return angle % 360.0F;
 	}

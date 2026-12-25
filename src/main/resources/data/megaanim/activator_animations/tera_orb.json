@@ -1,0 +1,31 @@
+{
+  "activators": [
+    "#mega_showdown:tera_orb"
+  ],
+  "mechanic": "tera",
+  "animation": "megaanim:tera_orb",
+  "duration_ticks": 76,
+  "transform_at_tick": 56,
+  "variants": [
+    {
+      "animation": "megaanim:tera_orb_hands",
+      "duration_ticks": 78,
+      "transform_at_tick": 58
+    },
+    {
+      "animation": "megaanim:tera_orb_palm",
+      "duration_ticks": 78,
+      "transform_at_tick": 57
+    },
+    {
+      "animation": "megaanim:tera_orb_punch",
+      "duration_ticks": 70,
+      "transform_at_tick": 49
+    },
+    {
+      "animation": "megaanim:tera_orb_spike",
+      "duration_ticks": 80,
+      "transform_at_tick": 55
+    }
+  ]
+}
