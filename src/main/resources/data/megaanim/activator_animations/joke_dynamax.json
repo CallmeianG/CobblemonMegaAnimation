@@ -1,0 +1,7 @@
+{
+  "activators": [],
+  "mechanic": "dynamax",
+  "animation": "megaanim:six_seven_dynamax",
+  "duration_ticks": 140,
+  "transform_at_tick": 90
+}

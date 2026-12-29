@@ -257,6 +257,9 @@ Otros eventos públicos de MSD (no relevantes, fuera de alcance): `DynamaxStartC
   | `side` | diagonal delantera, 45° a 59° | 1,4 → 2,2 | 14 → −5 | 3,3 → 2,6 → 4,5 |
   | `behind` | detrás, hacia el Pokémon | 1,5 → 2,2 | 9 → 4 | 3,1 → 4,6; hombro 0,95 → 0,6 |
   | `overview` | perpendicular a la línea jugador-Pokémon | punto medio | 10 → 5 | la justa para que quepan los dos |
+- **Dinamax** (`CameraShot.giant`, `CinematicCamera.followGiant`): la distancia sale del alto y el ancho reales de la caja en cada
+  momento, no de los de antes de crecer. La forma Gigamax de MSD puede ser mucho mayor que la normal (Gengar pasa de 1,2 × 1,5 a
+  8,1 × 11,3) y su modelo sobresale de la caja. Visto en el juego con Gengar, Venusaur, Kingler, Charizard, Pikachu y Lucario.
 - **Buscar al Pokémon** (`client.camera.BattlePokemonLocator`, **frágil**): para todas las tomas.
   - Verificado con `javap` en Cobblemon 1.8.4: `PokemonEntity.isBattling()` lee `BATTLE_ID`, un dato sincronizado
     (`SynchedEntityData`), así que vale en el cliente. `getOwner()` **no** sirve en el cliente (usa
@@ -301,6 +304,27 @@ Otros eventos públicos de MSD (no relevantes, fuera de alcance): `DynamaxStartC
 - Medido en un combate contra un Pokémon salvaje con 58 ticks: 2,9 s entre el inicio de la animación y el evento.
 - `WaitDispatch` cuenta tiempo real, no ticks: si el servidor va lento, la espera no se alarga.
 - `require = 0`: si Cobblemon cambia el método, la animación vuelve a empezar con `TERASTALLIZATION`, sin espera.
+
+**Sexto mixin (movimientos Z): `mixin.ZPowerInstructionMixin`**
+- Qué engancha: el principio (`HEAD`) de `com.cobblemon.mod.common.battles.interpreter.instructions.ZPowerInstruction.invoke(PokemonBattle)`.
+- Por qué: igual que la tera. La instrucción pone en la cola de la batalla una acción que emite `ZPOWER_USED`; Mega Showdown
+  (`CobbleEvents.zMovesUsed`) pone en ese momento el brillo y su efecto `mega_showdown:z_move`, que para la batalla 4 s. El
+  ataque llega después, con el mensaje `move`. Aquí se encola delante la animación con su espera (`ZMoveDetector`).
+- Si falla (`require = 0`): la animación empieza con el evento, a la vez que el aura.
+- Tipo de los efectos: por el id del cristal que lleva el Pokémon (`ZCrystalTypes`), sin clases de MSD. Un cristal
+  desconocido usa el tipo principal del Pokémon.
+- En las respuestas de Showdown el movimiento Z es `gimmickID = "zmove"` (`ShowdownMoveset.Gimmick.Z_POWER`).
+- Muñeca: MSD dibuja los aros Z con `HighOffHandRenderer` (brazo izquierdo); el Omniaro, con `HandRenderer` (derecho).
+- Bailes: uno por tipo (`z_<tipo>`), dos propios de Pikachu (`z_pikanium`, `z_pikashunium`) y siete cristales que hacen el baile de su
+  tipo y añaden un gesto después del impacto (Raichu de Alola, Snorlax, Incineroar, Primarina, Lycanroc, Mimikyu y los Tapu).
+  Poses hechas a mano mirando los juegos. El campo `crystals` de los datos elige; un cristal exclusivo sin entrada usa su tipo.
+- Efectos (`ZMoveEffects`, guion en `ZMoveRoutine`): destello con las muñecas cruzadas, aura dorada que crece y cintas hacia el
+  Pokémon (`ZRibbons`, con `RenderType.debugQuads()`). Si hay gesto, la cámara vuelve al jugador (`CinematicCamera.comeBack`).
+
+**Pulseras y codo (`WristAccessories`):** los tres dibujadores de MSD para la muñeca (`HandRenderer`, `HighOffHandRenderer` y
+`LowOffHandRenderer`) colocan el objeto con `translateToHand`, que no conoce la flexión del codo de bendy-lib: con el codo doblado
+se quedaba flotando. Se envuelve el dibujador registrado en Accessories y se aplica antes la flexión, alrededor del codo (4 px
+bajo el hombro). La lista de ids está en esa clase: un activador de muñeca nuevo de MSD hay que añadirlo.
 
 **Entrar a mitad de una animación (Fase 3):** `EntityTrackingEvents.START_TRACKING` se dispara al principio de
 `ServerEntity.addPairing`, **antes** de que el cliente reciba al jugador que empieza a ver. Por eso el aviso
@@ -417,7 +441,7 @@ también con `/reload`):
 
 ### Broma del 67 (`JokeDice`)
 - Dado aparte de 100 caras para cualquier activador; con un 67 sale la entrada `megaanim:joke` (mega) o
-  `megaanim:joke_tera`. Se tira antes que `AnimationDice`, no recuerda la tirada y, si sale, el otro no gasta la suya.
+  `megaanim:joke_tera`, `megaanim:joke_dynamax` o `megaanim:joke_z_move`. Se tira antes que `AnimationDice`, no recuerda la tirada y, si sale, el otro no gasta la suya.
   Comprobado con 20.000 tiradas de cada una: 182 y 210 bromas.
 - El apartado del menú es el del activador equipado, no el de la broma: por eso `MegaAnimNetworking.broadcast` recibe el
   `AnimationGroup`.
@@ -425,19 +449,22 @@ también con `/reload`):
   tick de la animación, y el lanzamiento está después de la pausa, así que no necesitan saber cuándo se suelta.
 - Tera (`TeraEffects` con el guion `SIX_SEVEN`): se lanza el «67» en vez de la esfera, que se queda en el cinturón. Vale
   igual para la Teraesfera y el Omniaro.
+- Dinamax (`DynamaxEffects` con el guion `six_seven_dynamax`): la bola retira al Pokémon y se convierte en los números, que
+  crecen con cada bote; se lanza el «67» gigante y se queda sobre el Pokémon mientras crece. Igual para la banda y el Omniaro.
+- Movimientos Z (`ZMoveEffects` con el guion `six_seven_z_move`): lo mismo sin la bola, con el 6 del color del cristal. Los dos
+  comparten `GiantSixSeven`.
 - Sin sonido, por decisión del autor.
 
 ### Mecánicas y Omniaro (`mechanic`, 1.3.0)
 - `mechanic` (opcional, por defecto `mega`): `mega`, `z_move`, `dynamax` o `tera` (enum `Mechanic`). Un valor
   desconocido salta el archivo con un aviso, para que no se reproduzca como mega por error.
 - `AnimationSelector.select(activador, mecánica)` solo mira las entradas de esa mecánica; la entrada por defecto es
-  `megaanim:default` para la mega y `megaanim:default_<id>` para las demás. Solo la mega tiene detector: una mecánica
-  nueva necesita su detector, que llame al selector con ella.
+  `megaanim:default` para la mega y `megaanim:default_<id>` para las demás. Las cuatro tienen detector.
 - Omniaro: MSD lo registra con `HandRenderer` (el de la Dynamax Band), que lo dibuja en la mano del brazo principal
   (`getMainArm`). Por eso `omni_ring_mega` lleva el aro en el brazo derecho (ancla `RIGHT_WRIST`) y gira con la
   izquierda. Con un jugador zurdo el aro sale en el izquierdo y la animación no se refleja (pendiente).
 - La ruleta (`OmniDial`): ticks de cada clic por animación; el último elige la mecánica. En cada clic saltan chispas
-  (`OmniDialEffect`) y el aro da un cuarto de vuelta alrededor del antebrazo (`OmniRingSpin`).
+  (`OmniDialEffect`) y el aro da un cuarto de vuelta alrededor del antebrazo (`OmniRingSpin`, a través de `WristAccessories`).
 - `OmniRingSpin`: toma el dibujador que MSD registró en Accessories para `mega_showdown:omni_ring` (sin nombrar ninguna
   clase de MSD), lo envuelve y gira la PoseStack sobre el eje del brazo principal antes de llamarlo. Para que valga sin
   recargar recursos llama a `AccessoriesRendererRegistry.onReload()` (marcado como interno); si falla, el aro no gira.
@@ -573,7 +600,7 @@ Verificado en las fuentes de owo-lib 0.12.15.4+1.21 (`ConfigAP`, `ConfigWrapper`
   - Si se añade un campo al modelo, hay que añadir su `Option` en `MegaAnimConfig`.
   - `Option.observe` funciona siempre. `@Hook` solo hace que el procesador genere `subscribeToX`.
   - Archivo: `config/megaanim-client.json5`. `saveOnModification` (por defecto `true`) guarda en cada cambio.
-  - `@Modmenu` registra la pantalla en `ConfigScreenProviders`. owo se la da a Mod Menu si está, y
+  - (Desde las victorias y derrotas la registra `MegaAnimConfig`, no `@Modmenu`.) `@Modmenu` registra la pantalla en `ConfigScreenProviders`. owo se la da a Mod Menu si está, y
     `/megaanim config` la abre con `ConfigScreenProviders.get("megaanim")`.
     - El chat se cierra justo después de ejecutar el comando (`ChatScreen.keyPressed`: `handleChatInput` y luego
       `setScreen(null)`), así que la pantalla no puede abrirse dentro del comando.
@@ -585,7 +612,7 @@ Verificado en las fuentes de owo-lib 0.12.15.4+1.21 (`ConfigAP`, `ConfigWrapper`
     (`ConfigEnumButton`). Su texto sale de `.option.cameraShot.value.<valor en minúsculas>` (verificado en
     `ConfigEnumButton.updateMessage`); el comando `/megaanim estado` usa las mismas claves.
   - Los nombres de las tomas en los comandos son `megaanim.command.name.shot.<toma>` (`CommandNames.shots`).
-- Apartados del menú: `@Nest` + `@Expanded` por cada `AnimationGroup` (mega, tera, Omniaro).
+- Apartados del menú: `@Nest` + `@Expanded` por cada `AnimationGroup` (mega, tera, Dinamax, movimientos Z, Omniaro).
   - Claves: `.category.<apartado>` (y `.tooltip`), `.option.<apartado>.<campo>`; los valores de `GroupShot` usan
     `.enum.groupShot.<valor>`, que `ConfigEnumButton` busca si no hay clave propia de la opción.
   - Los archivos de antes, sin apartados, siguen valiendo: lo que falta toma su valor por defecto (probado).
@@ -602,6 +629,44 @@ Verificado en las fuentes de owo-lib 0.12.15.4+1.21 (`ConfigAP`, `ConfigWrapper`
 - El archivo viejo `config/megaanim-client.json` (antes de owo) ya no se lee; el mod aún no está publicado.
 - Mod Menu 11.0.5 (`com.terraformersmc:modmenu`, maven.terraformersmc.com, MIT): `minecraft >= 1.21-beta.2`.
   Solo como `modLocalRuntime` y en `suggests`.
+
+### Victorias y derrotas entre jugadores (`battleend`)
+Verificado con `javap` en Cobblemon 1.8.4 y en el juego, con una batalla real entre dos jugadores (el rival, un
+`FakePlayer` de Fabric registrado en la lista de jugadores):
+- `CobblemonEvents.BATTLE_VICTORY` (`BattleVictoryEvent`: `getWinners`, `getLosers`) llega también con rendiciones. En un
+  empate no hay aviso. Con salvajes también llega: se filtra exigiendo un `PlayerBattleActor` en cada bando.
+- `BattleEndDetector` espera 20 ticks, reproduce y vigila: corta (`StopAnimationPayload`) si el jugador se mueve más de
+  0,6 bloques, recibe daño, muere o entra en otra batalla, y al acabar el tiempo (una personalizada puede ser un bucle).
+- La elección es de cada cliente, pero elige el servidor para que todos vean la misma: `BattleEndChoicePayload`, al
+  entrar y al cambiarla. Quien no la manda usa «al azar».
+- Personalizadas: el JSON va comprimido con gzip (`CustomAnimationFile`). Un paquete del cliente admite 32 767 bytes, de
+  ahí el tope de 30 000. Nadie se fía del archivo: tamaño limitado también al descomprimir, tiene que ser un objeto JSON y
+  playerAnimator tiene que sacar de él una animación. Con un archivo malo, playerAnimator deja un error en el log; es
+  normal. Se reenvía a los demás con `CustomAnimationPayload`, justo antes de `PlayAnimationPayload`.
+- `AnimationCodecs.deserialize("json", ...)` lee Blockbench/GeckoLib y Emotecraft.
+- Lo que se oculta (`BattleEndVisibility`): el objeto de la mano siempre, y los accesorios solo en las personalizadas. Las
+  capas se saltan en el bucle de `LivingEntityRenderer.render` con `@WrapWithCondition` (`LivingEntityRendererMixin`), sin
+  tocar Accessories. Probado con un JSON en formato de Emotecraft: se oculta todo y vuelve al acabar.
+- Catálogo en código (`BattleEndAnimations`) y no en datos: el menú lo necesita sin estar en un mundo.
+- Menú: `MegaAnimConfigScreen` extiende `ConfigScreen` y cambia dos filas con `extraFactories`. Por eso el modelo ya no
+  lleva `@Modmenu`: registraría la pantalla normal, y registrar dos da error. `BattleEndScreen` no pausa el juego, porque
+  en pausa las animaciones no avanzan, y guarda al cerrarse.
+
+### Administración desde el servidor (`admin`, `/megaadmin`)
+
+- **Raíz propia:** el servidor no puede registrar `/megaanim` (ver «Un solo comando»). Los nombres se leen
+  de los archivos de idioma (`megaanim.admin.name.*`, `AdminCommandNames`), que el servidor abre del propio jar. Cada uno se
+  ofrece según el idioma del cliente (`ServerPlayer.clientInformation().language()`); en la consola, todos. El árbol de comandos
+  se manda al entrar, así que al cambiar de idioma hay que volver a entrar.
+- **Ajustes:** el cliente manda lo que tiene apagado al entrar y al cambiarlo (`SettingsReportPayload`); el servidor se lo cambia
+  con `ChangeSettingsPayload`. Se guarda en la config del cliente, como si lo hiciera el jugador.
+- **Restricciones:** por UUID, en `data/megaanim_restrictions.dat` del mundo (`SavedData`). Las animaciones las corta el servidor
+  en `MegaAnimNetworking`; la cámara y los efectos, el cliente (`ServerControl`), sin tocar lo guardado. Un cliente modificado
+  podría saltarse estas dos, que solo afectan a lo que él ve.
+- El dueño de un mundo en LAN no se puede restringir: jugando solo no tendría el comando para quitárselo.
+- La pantalla de owo guarda al cerrarse lo que marcan sus botones, así que hay que ponerla al día si el servidor cambia algo
+  con ella abierta (`MegaAnimConfigScreen.refreshOpen`).
+- **Probado** con un servidor dedicado y dos clientes (uno operador), con reinicio del servidor, y en un mundo en LAN.
 
 ### Servidor dedicado de pruebas (Fase 5.4)
 - `runServer` usa la carpeta `run` (la misma que `runClient`), con `eula=true` (aceptada por el usuario el

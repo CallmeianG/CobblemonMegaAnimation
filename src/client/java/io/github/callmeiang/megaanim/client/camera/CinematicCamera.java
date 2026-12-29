@@ -9,6 +9,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -43,6 +44,8 @@ public final class CinematicCamera {
 	private static LocalPlayer target;
 	private static ClientLevel targetLevel;
 	private static CameraShot shot = CameraShot.ORBIT;
+	/** Recorrido propio de la animación, que sustituye a la toma ({@link #startPath}), o nulo. */
+	private static CameraPath path;
 	/** El Pokémon que tiene en cuenta la toma, si se encontró. */
 	private static PokemonEntity pokemon;
 	/** Tamaño del Pokémon, suavizado: al megaevolucionar cambia de golpe. */
@@ -59,8 +62,15 @@ public final class CinematicCamera {
 	/** Tera: ticks en que la cámara empieza a irse al plano general y en que termina, o 0 si no lo hace. */
 	private static int followAt;
 	private static int followUntil;
+	/** Tick en que vuelve al jugador, o 0 si no vuelve ({@link #comeBack}). */
+	private static int backAt;
 	private static AnimationGroup group = AnimationGroup.OTHER;
 	private static double crystalScale;
+	/** Dinamax: tamaño que tendrá como poco el Pokémon ({@link #followGiant}), o 0 si no es un Dinamax. */
+	private static double giantHeight;
+	private static double giantWidth;
+	/** Que la toma giratoria no se vaya al costado ({@link #keepInFront}). */
+	private static boolean inFront;
 	/** Parte de la distancia deseada que dejan libre los bloques (0 a 1), suavizada. */
 	private static float clearance;
 	private static float clearanceTime;
@@ -81,6 +91,23 @@ public final class CinematicCamera {
 	 * @param animationGroup apartado del menú que dice qué toma toca
 	 */
 	public static void start(int duration, int keyTick, boolean hold, AnimationGroup animationGroup) {
+		begin(duration, keyTick, hold, animationGroup, ClientSettings.cameraShot(animationGroup), null);
+	}
+
+	/**
+	 * Victorias y derrotas: sigue el recorrido propio de la animación o la toma elegida en su apartado. No busca al
+	 * Pokémon, porque la batalla ya ha acabado.
+	 *
+	 * @param victory si es de victoria, para las que no tienen recorrido propio
+	 */
+	public static void startPath(int duration, ResourceLocation animation, boolean victory) {
+		CameraShot chosen = ClientSettings.battleEndShot().shot();
+		begin(duration, NO_FINALE, false, AnimationGroup.BATTLE_END, chosen == null ? CameraShot.ORBIT : chosen,
+				chosen == null ? CameraPath.of(animation, victory) : null);
+	}
+
+	private static void begin(int duration, int keyTick, boolean hold, AnimationGroup animationGroup, CameraShot wanted,
+							  CameraPath wantedPath) {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null || client.level == null || duration <= 0) {
 			return;
@@ -93,22 +120,27 @@ public final class CinematicCamera {
 		target = client.player;
 		targetLevel = client.level;
 		group = animationGroup;
-		shot = ClientSettings.cameraShot(group);
+		shot = wanted;
+		path = wantedPath;
 		startYaw = client.player.getYRot();
 		elapsedTicks = 0;
 		durationTicks = duration;
 		finaleAt = hold || keyTick < 0 ? NO_FINALE : keyTick;
 		followAt = 0;
 		followUntil = 0;
+		giantHeight = 0.0;
+		giantWidth = 0.0;
+		backAt = 0;
+		inFront = false;
 		clearance = 1.0F;
 		clearanceTime = 0.0F;
-		setPokemon(BattlePokemonLocator.find(client.level, client.player).orElse(null));
+		setPokemon(findPokemon(client));
 		side = clearestSide();
 		active = true;
 	}
 
 	/**
-	 * Tera: desde el tick {@code at} la cámara pasa a un plano general con el jugador y su Pokémon, y se queda hasta
+	 * Tera y movimientos Z: desde el tick {@code at} la cámara pasa a un plano general con el jugador y su Pokémon, y se queda hasta
 	 * {@code until} para que se vean el cristal y la transformación.
 	 *
 	 * @param scale tamaño del cristal
@@ -120,6 +152,30 @@ public final class CinematicCamera {
 			followAt = at;
 			followUntil = until;
 		}
+	}
+
+	/**
+	 * Dinamax: como {@link #followPokemon}, pero la cámara se va alejando mientras el Pokémon crece, según su tamaño real.
+	 *
+	 * @param height alto que tendrá como poco
+	 * @param width  ancho que tendrá como poco
+	 */
+	public static void followGiant(PokemonEntity found, double height, double width, int at, int until) {
+		if (active) {
+			followPokemon(found, 1.0, at, until);
+			giantHeight = height;
+			giantWidth = width;
+		}
+	}
+
+	/** Movimientos Z con gesto final: después de {@link #followPokemon}, la cámara vuelve al jugador desde el tick {@code at}. */
+	public static void comeBack(int at) {
+		backAt = active ? at : 0;
+	}
+
+	/** Movimientos Z: la toma giratoria se queda más de frente, porque de costado no se entendería el baile. */
+	public static void keepInFront() {
+		inFront = active;
 	}
 
 	/** El Pokémon terminó de transformarse: la cámara pasa al encuadre final. */
@@ -141,6 +197,7 @@ public final class CinematicCamera {
 		active = false;
 		target = null;
 		targetLevel = null;
+		path = null;
 		pokemon = null;
 	}
 
@@ -155,10 +212,14 @@ public final class CinematicCamera {
 		float ticks = elapsedTicks + partialTick;
 		float finale = finaleAt == NO_FINALE ? 0.0F : Mth.clamp((ticks - finaleAt) / FINALE_MOVE_TICKS, 0.0F, 1.0F);
 		CameraShot.Input input = input(partialTick, ticks, (float) Mth.smoothstep(finale), side);
-		CameraShot.Framing framing = shot.frame(input);
+		CameraShot.Framing framing = path != null ? path.frame(input) : shot.frame(input);
 		if (followUntil > 0 && ticks > followAt) {
 			float moved = (float) Mth.smoothstep(Mth.clamp((ticks - followAt) / FOLLOW_MOVE_TICKS, 0.0F, 1.0F));
-			framing = mix(moved, framing, CameraShot.crystal(input, crystalScale));
+			if (backAt > 0) {
+				moved *= 1.0F - (float) Mth.smoothstep(Mth.clamp((ticks - backAt) / FOLLOW_MOVE_TICKS, 0.0F, 1.0F));
+			}
+			framing = mix(moved, framing, giantHeight > 0.0 ? CameraShot.giant(input, giantHeight, giantWidth)
+					: CameraShot.crystal(input, crystalScale));
 		}
 		return place(framing);
 	}
@@ -190,7 +251,7 @@ public final class CinematicCamera {
 		return new CameraShot.Input(target.getPosition(partialTick), target.getScale(), startYaw, ticks, finale,
 				cameraSide, pokemon == null ? null : pokemon.getPosition(partialTick),
 				Mth.lerp(partialTick, previousPokemonHeight, pokemonHeight),
-				Mth.lerp(partialTick, previousPokemonWidth, pokemonWidth));
+				Mth.lerp(partialTick, previousPokemonWidth, pokemonWidth), inFront);
 	}
 
 	/** Aplica el hombro y el campo de visión del jugador, y saca el foco de los bloques (techos bajos, paredes). */
@@ -241,6 +302,10 @@ public final class CinematicCamera {
 		return total;
 	}
 
+	private static PokemonEntity findPokemon(Minecraft client) {
+		return group == AnimationGroup.BATTLE_END ? null : BattlePokemonLocator.find(client.level, client.player).orElse(null);
+	}
+
 	private static void setPokemon(PokemonEntity found) {
 		pokemon = found;
 		if (found != null) {
@@ -260,7 +325,7 @@ public final class CinematicCamera {
 		}
 		// Si el Pokémon desaparece (o aún no había salido), se vuelve a buscar un rato.
 		if ((pokemon == null || pokemon.isRemoved()) && elapsedTicks < SEARCH_TICKS) {
-			setPokemon(BattlePokemonLocator.find(client.level, target).orElse(null));
+			setPokemon(findPokemon(client));
 		}
 		// En pausa la animación no avanza, así que la cámara tampoco.
 		if (client.isPaused()) {

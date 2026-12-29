@@ -13,13 +13,17 @@ import dev.kosmx.playerAnim.core.util.Vec3f;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationFactory;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
+import dev.kosmx.playerAnim.minecraftApi.codec.AnimationCodecs;
 import io.github.callmeiang.megaanim.MegaAnimMod;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.io.ByteArrayInputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalInt;
@@ -40,9 +44,13 @@ public final class AnimationPlayer {
 	private static final int LAYER_PRIORITY = 2000;
 
 	private static final int FADE_TICKS = 3;
+	private static final int STOP_FADE_TICKS = 5;
 
 	/** Última animación nuestra lanzada sobre cada jugador (solo se lee mientras sigue en marcha). */
 	private static final Map<UUID, ResourceLocation> PLAYING = new HashMap<>();
+
+	/** Animaciones personalizadas, que no vienen de ningún pack: las cargadas con {@link #loadCustom}. */
+	private static final Map<ResourceLocation, KeyframeAnimation> CUSTOM = new HashMap<>();
 
 	/** Duración que se asume si la animación es infinita o de un tipo que no la indica. */
 	private static final int FALLBACK_DURATION_TICKS = 60;
@@ -59,7 +67,7 @@ public final class AnimationPlayer {
 	private static final float MODEL_SCALE = 0.9375F;
 	private static final float MODEL_FEET = 1.501F;
 	/** Distancia del hombro al codo en el modelo, en píxeles. */
-	private static final float ELBOW = 4.0F;
+	static final float ELBOW = 4.0F;
 
 	private AnimationPlayer() {
 	}
@@ -68,6 +76,36 @@ public final class AnimationPlayer {
 	public static void registerLayer() {
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
 				LAYER_ID, LAYER_PRIORITY, player -> new ModifierLayer<>());
+	}
+
+	private static IPlayable find(ResourceLocation animation) {
+		KeyframeAnimation custom = CUSTOM.get(animation);
+		return custom != null ? custom : PlayerAnimationRegistry.getAnimation(animation);
+	}
+
+	/**
+	 * Carga la primera animación de un archivo JSON (Blockbench o Emotecraft) para poder reproducirla con ese id.
+	 *
+	 * @return su duración en ticks, o vacío si el archivo no tiene ninguna animación de jugador válida
+	 */
+	public static OptionalInt loadCustom(ResourceLocation id, byte[] json) {
+		try {
+			for (IPlayable playable : AnimationCodecs.deserialize("json", () -> new ByteArrayInputStream(json))) {
+				if (playable instanceof KeyframeAnimation keyframes && keyframes.getLength() > 0) {
+					CUSTOM.put(id, keyframes);
+					// Un bucle no se acaba solo: se le dan al menos 5 s, y luego lo corta quien lo lanzó.
+					return OptionalInt.of(keyframes.isInfinite() ? Math.max(100, keyframes.getLength()) : keyframes.getLength());
+				}
+			}
+		} catch (RuntimeException e) {
+			MegaAnimMod.LOGGER.warn("Animación personalizada no válida ({}): {}", id, e.toString());
+		}
+		return OptionalInt.empty();
+	}
+
+	/** Olvida las animaciones personalizadas (al salir del servidor). */
+	public static void clearCustom() {
+		CUSTOM.clear();
 	}
 
 	/**
@@ -81,7 +119,7 @@ public final class AnimationPlayer {
 	 */
 	public static OptionalInt play(AbstractClientPlayer player, ResourceLocation animation, int startTick,
 								   int holdTick, int loopFromTick) {
-		IPlayable playable = PlayerAnimationRegistry.getAnimation(animation);
+		IPlayable playable = find(animation);
 		if (playable == null) {
 			MegaAnimMod.LOGGER.warn("Animación no encontrada: {}", animation);
 			return OptionalInt.empty();
@@ -168,15 +206,27 @@ public final class AnimationPlayer {
 
 	/** @return lo mismo en un tick concreto de la animación, o {@code null} si no se puede saber */
 	public static Vec3 anchorPositionAt(ResourceLocation animation, int tick, ActivatorAnchor anchor) {
-		return PlayerAnimationRegistry.getAnimation(animation) instanceof KeyframeAnimation keyframes
+		return find(animation) instanceof KeyframeAnimation keyframes
 				? anchorPosition(new KeyframeAnimationPlayer(keyframes, tick), 0.0F, anchor) : null;
 	}
 
 	/** @return lo mismo en un momento entre dos ticks, para dibujar con suavidad */
 	public static Vec3 anchorPositionAt(ResourceLocation animation, float time, ActivatorAnchor anchor) {
 		int tick = Math.max(0, (int) time);
-		return PlayerAnimationRegistry.getAnimation(animation) instanceof KeyframeAnimation keyframes
+		return find(animation) instanceof KeyframeAnimation keyframes
 				? anchorPosition(new KeyframeAnimationPlayer(keyframes, tick), Math.max(0.0F, time - tick), anchor) : null;
+	}
+
+	/** @return cuánto gira el cuerpo entero hacia su derecha en ese momento de la animación, en grados */
+	public static float bodyTurnAt(ResourceLocation animation, float time) {
+		int tick = Math.max(0, (int) time);
+		if (!(find(animation) instanceof KeyframeAnimation keyframes)) {
+			return 0.0F;
+		}
+		float tickDelta = Math.max(0.0F, time - tick);
+		KeyframeAnimationPlayer player = new KeyframeAnimationPlayer(keyframes, tick);
+		player.setupAnim(tickDelta);
+		return -player.get3DTransform("body", TransformType.ROTATION, tickDelta, Vec3f.ZERO).getY() * (180.0F / (float) Math.PI);
 	}
 
 	/** Repite las transformaciones con las que se dibuja el jugador: las de playerAnimator y las del modelo. */
@@ -197,14 +247,28 @@ public final class AnimationPlayer {
 				.translate(pivot.getX(), pivot.getY(), pivot.getZ())
 				.rotateZ(limb.getZ()).rotateY(limb.getY()).rotateX(limb.getX());
 		if (anchor.followsElbow()) {
-			// En las flexiones, X es la dirección del eje e Y el ángulo; el codo está a ELBOW píxeles del hombro.
-			Vec3f bend = animation.get3DTransform(anchor.part, TransformType.BEND, tickDelta, Vec3f.ZERO);
 			matrix.translate(0.0F, ELBOW, 0.0F)
-					.rotate(bend.getY(), (float) Math.cos(bend.getX()), 0.0F, (float) -Math.sin(bend.getX()))
+					.rotate(elbow(animation, anchor.part, tickDelta))
 					.translate(0.0F, -ELBOW, 0.0F);
 		}
 		Vector3f point = matrix.transformPosition(new Vector3f(anchor.x, anchor.y, anchor.z));
 		return new Vec3(point.x, point.y, -point.z);
+	}
+
+	/** @return cuánto dobla el codo nuestra animación en este fotograma, o {@code null} si no lo dobla */
+	static Quaternionf elbow(AbstractClientPlayer player, HumanoidArm side, float partialTicks) {
+		ModifierLayer<IAnimation> layer = layerOf(player);
+		if (layer == null || !layer.isActive()) {
+			return null;
+		}
+		layer.setupAnim(partialTicks);
+		return elbow(layer, side == HumanoidArm.RIGHT ? "rightArm" : "leftArm", partialTicks);
+	}
+
+	/** En las flexiones de playerAnimator, X es la dirección del eje e Y el ángulo. */
+	private static Quaternionf elbow(IAnimation animation, String part, float tickDelta) {
+		Vec3f bend = animation.get3DTransform(part, TransformType.BEND, tickDelta, Vec3f.ZERO);
+		return new Quaternionf().rotationAxis(bend.getY(), (float) Math.cos(bend.getX()), 0.0F, (float) -Math.sin(bend.getX()));
 	}
 
 	/** Corta nuestra animación sobre el jugador, si tiene alguna. */
@@ -212,6 +276,15 @@ public final class AnimationPlayer {
 		ModifierLayer<IAnimation> layer = layerOf(player);
 		if (layer != null) {
 			layer.setAnimation(null);
+		}
+	}
+
+	/** Lo mismo, pero volviendo con suavidad a la postura normal. */
+	public static void stopSmoothly(AbstractClientPlayer player) {
+		ModifierLayer<IAnimation> layer = layerOf(player);
+		if (layer != null && layer.isActive()) {
+			layer.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(STOP_FADE_TICKS, Ease.INOUTSINE), null);
+			PLAYING.remove(player.getUUID());
 		}
 	}
 

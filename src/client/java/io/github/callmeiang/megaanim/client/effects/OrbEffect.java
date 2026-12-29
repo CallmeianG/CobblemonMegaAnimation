@@ -25,7 +25,7 @@ final class OrbEffect {
 	private static final double RING_SPEED = 0.26;
 	private static final int GROW_TICKS = 12;
 	/** Cuánto se acerca a la cámara, en bloques: algo más que medio brazo en diagonal. */
-	private static final double CAMERA_PULL = 0.3;
+	static final double CAMERA_PULL = 0.3;
 
 	private static final float[][] CORE_COLORS = {MegaColors.MAGENTA, MegaColors.PINK, MegaColors.WHITE};
 	private static final float CORE_SIZE = 0.17F;

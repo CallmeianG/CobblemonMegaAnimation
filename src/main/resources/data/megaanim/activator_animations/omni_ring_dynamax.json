@@ -1,0 +1,9 @@
+{
+  "activators": [
+    "#mega_showdown:omni_ring"
+  ],
+  "mechanic": "dynamax",
+  "animation": "megaanim:omni_ring_dynamax",
+  "duration_ticks": 142,
+  "transform_at_tick": 101
+}

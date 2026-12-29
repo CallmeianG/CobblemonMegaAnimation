@@ -33,7 +33,7 @@ public enum CameraShot {
 		@Override
 		Framing frame(Input in) {
 			float angle = in.pokemonAhead()
-					? in.side() * (68.0F + 28.0F * swing(in.ticks(), 150.0F))
+					? in.side() * (in.closeToFront() ? 54.0F + 5.0F * swing(in.ticks(), 90.0F) : 68.0F + 28.0F * swing(in.ticks(), 150.0F))
 					: in.side() * 55.0F * swing(in.ticks(), 170.0F);
 			float arrive = 1.0F - Math.min(1.0F, in.ticks() / 30.0F);
 			float distance = Mth.lerp(in.finale(), 3.5F, 4.7F) + 1.2F * arrive * arrive;
@@ -123,9 +123,17 @@ public enum CameraShot {
 	 * @param pokemon       pies del Pokémon, o {@code null} si no se encontró
 	 * @param pokemonHeight alto del Pokémon
 	 * @param pokemonWidth  ancho del Pokémon
+	 * @param inFront       si hay que ver al jugador lo más de frente que se pueda
 	 */
 	record Input(Vec3 feet, float scale, float startYaw, float ticks, float finale, int side, Vec3 pokemon,
-				 double pokemonHeight, double pokemonWidth) {
+				 double pokemonHeight, double pokemonWidth, boolean inFront) {
+
+		/** Más ancho que esto, el Pokémon taparía una cámara puesta casi de frente. En bloques. */
+		private static final double MAX_WIDTH = 2.5;
+
+		boolean closeToFront() {
+			return inFront && pokemonWidth < MAX_WIDTH;
+		}
 
 		/** Punto a esa altura sobre los pies del jugador, en bloques. */
 		Vec3 above(float height) {
@@ -187,6 +195,36 @@ public enum CameraShot {
 		Vec3 middle = separation < 0.5 ? feet
 				: feet.add(between.x / separation * (halfWidth - 1.0), 0.0, between.z / separation * (halfWidth - 1.0));
 		Vec3 focus = new Vec3(middle.x, feet.y + between.y / 2.0 + height * 0.4, middle.z);
+		return new Framing(focus, line - 80.0F * in.side(), 4.0F, (float) distance, 0.0F);
+	}
+
+	/** Alto y ancho de lo que hay que encuadrar de un gigante, respecto a su caja: los modelos sobresalen bastante. */
+	private static final double GIANT_TALLER = 1.6;
+	private static final double GIANT_WIDER = 1.3;
+
+	/**
+	 * Plano general del Dinamax, de lado: entran el jugador y el Pokémon mientras crece, con la cámara siempre fuera de su
+	 * cuerpo. Sigue su tamaño de cada momento, porque algunos Gigamax son mucho mayores que su forma normal. No se elige en
+	 * los ajustes: la usa {@link CinematicCamera#followGiant}.
+	 *
+	 * @param leastHeight alto que tendrá como poco, para alejarse ya antes de que crezca
+	 * @param leastWidth  ancho que tendrá como poco
+	 */
+	static Framing giant(Input in, double leastHeight, double leastWidth) {
+		Vec3 feet = in.feet();
+		Vec3 pokemon = in.pokemon() != null ? in.pokemon()
+				: feet.add(Vec3.directionFromRotation(0.0F, in.startYaw()).scale(4.0));
+		Vec3 between = pokemon.subtract(feet);
+		double separation = Math.sqrt(between.horizontalDistanceSqr());
+		float line = separation < 0.5 ? in.startYaw() + 90.0F : yawOf(between.x, between.z);
+		double height = Math.max(leastHeight, in.pokemonHeight()) * GIANT_TALLER;
+		double radius = Math.max(leastWidth, in.pokemonWidth()) * GIANT_WIDER;
+		// Sobre la línea que va del jugador (0) al Pokémon: si es muy ancho, también sobresale por detrás del jugador.
+		double from = Math.min(-1.0, separation - radius);
+		double to = separation + radius;
+		double distance = Math.max((to - from) / 2.0 / 1.15, height * 0.5 / 0.65) + radius * 0.6;
+		Vec3 along = separation < 0.5 ? Vec3.ZERO : new Vec3(between.x / separation, 0.0, between.z / separation);
+		Vec3 focus = feet.add(along.scale((from + to) / 2.0)).add(0.0, between.y / 2.0 + height * 0.4, 0.0);
 		return new Framing(focus, line - 80.0F * in.side(), 4.0F, (float) distance, 0.0F);
 	}
 

@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 /**
  * Resultado de la última carga de {@code activator_animations}.
@@ -82,10 +81,10 @@ public final class ActivatorAnimations {
 		return current;
 	}
 
-	/** Primera entrada o variante (por orden de id) que usa esta animación, para saber su duración. */
+	/** Primera entrada, variante o animación de un cristal (por orden de id) que usa esta animación, para saber su duración. */
 	public static Optional<ActivatorAnimation> findByAnimation(ResourceLocation animation) {
 		return current.all().stream()
-				.flatMap(entry -> Stream.concat(Stream.of(entry), entry.variants().stream()))
+				.flatMap(ActivatorAnimation::options)
 				.filter(entry -> entry.animation().equals(animation)).findFirst();
 	}
 }

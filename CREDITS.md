@@ -89,6 +89,12 @@ Cada asset (animación, sonido, partícula) se registra aquí con autor, fuente 
 | `assets/megaanim/player_animations/tera_orb_punch.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
 | `assets/megaanim/player_animations/tera_orb_spike.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
 | `assets/megaanim/textures/particle/tera_shard.png` (y `particles/tera_shard.json`) | CallmeianG | Obra propia: pixel art de 16×16 generado por script para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/victory_*.animation.json` (12) | CallmeianG | Obra propia, diseñada para este proyecto; algunas son guiños a poses conocidas del anime, sin copiar ninguna animación, dibujo ni nombre | CC0 1.0 |
+| `assets/megaanim/player_animations/defeat_*.animation.json` (12) | CallmeianG | Obra propia, diseñada para este proyecto; con los mismos guiños | CC0 1.0 |
+| `assets/megaanim/textures/particle/confetti.png` y `tear.png` (y sus `particles/*.json`) | CallmeianG | Obra propia: pixel art de 8×8 generado por script para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/dynamax_band*.animation.json` (5) y `omni_ring_dynamax.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/z_*.animation.json` y `omni_ring_z_*.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto | CC0 1.0 |
+| `assets/megaanim/player_animations/six_seven_dynamax.animation.json` y `six_seven_z_move.animation.json` | CallmeianG | Obra propia, diseñada para este proyecto (el gesto del meme del 67) | CC0 1.0 |
 | Dibujo del emblema (`EmblemEffect.buildShape`, se forma con partículas) | CallmeianG | Obra propia: piedra con dos colores en S, inspirada en la idea de las megapiedras sin copiar ninguna textura; no es el símbolo oficial de la Mega Evolución | CC0 1.0 |
 | Símbolo de Mega Evolución del final (efecto `cobblemon:mega_evolution_icon`) | Mega Showdown (Yajat Kaul) | **No se incluye ni se copia:** viene en el jar de Mega Showdown y este mod solo lo lanza por su id (`MsdMegaSymbol`). Decisión del autor (2026-12-18) | La de Mega Showdown |
 | `assets/megaanim/icon.png` (icono de Mod Menu) | CallmeianG | Obra propia. **Excepción a la regla de assets:** incluye una Poké Ball, marca de Nintendo / The Pokémon Company; se deja y se publica así por decisión del autor (2026-12-10) | Por decidir (la Poké Ball no es del autor) |

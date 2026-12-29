@@ -1,5 +1,6 @@
 package io.github.callmeiang.megaanim.network;
 
+import io.github.callmeiang.megaanim.admin.Restrictions;
 import io.github.callmeiang.megaanim.selector.AnimationGroup;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -40,6 +41,8 @@ final class ActiveAnimations {
 		private final Optional<Vec3> activatorPosition;
 		private final long startGameTime;
 		private long releaseGameTime = NOT_RELEASED;
+		/** Archivo de la animación, si es personalizada. */
+		private Optional<byte[]> file = Optional.empty();
 
 		private Entry(AnimationGroup group, ResourceLocation animation, int durationTicks, int keyTick, int loopFromTick, boolean holdAtKey,
 					  int expectedHoldTicks, Optional<Vec3> activatorPosition, long startGameTime) {
@@ -106,6 +109,21 @@ final class ActiveAnimations {
 				expectedHoldTicks, activatorPosition, gameTime(player.server)));
 	}
 
+	/** Guarda el archivo de la animación que acaba de empezar, para mandárselo también a quien llegue a mitad. */
+	static void attachFile(ServerPlayer player, Optional<byte[]> file) {
+		ACTIVE.get(player.getUUID()).file = file;
+	}
+
+	/** @return el apartado de la última animación de este jugador, si no se cortó */
+	static Optional<AnimationGroup> groupOf(ServerPlayer player) {
+		return Optional.ofNullable(ACTIVE.get(player.getUUID())).map(entry -> entry.group);
+	}
+
+	/** Anota que se cortó la animación de este jugador. */
+	static void stopped(ServerPlayer player) {
+		ACTIVE.remove(player.getUUID());
+	}
+
 	/**
 	 * Anota que se soltó la pausa de este jugador.
 	 *
@@ -132,6 +150,10 @@ final class ActiveAnimations {
 				ACTIVE.remove(join.animatedPlayerId()); // caducada
 				continue;
 			}
+			if (Restrictions.blocksAnimations(join.viewer(), entry.group)) {
+				continue;
+			}
+			entry.file.ifPresent(file -> MegaAnimNetworking.send(join.viewer(), new CustomAnimationPayload(entry.animation, file)));
 			MegaAnimNetworking.send(join.viewer(), new AnimationGroupPayload(join.animatedPlayerId(), entry.group.id()));
 			MegaAnimNetworking.send(join.viewer(), new PlayAnimationPayload(join.animatedPlayerId(), entry.animation,
 					(int) tick, entry.keyTick, entry.loopFromTick, entry.holding(), entry.expectedHoldTicks,

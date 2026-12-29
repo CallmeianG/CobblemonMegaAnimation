@@ -2,9 +2,12 @@ package io.github.callmeiang.megaanim.client;
 
 import io.github.callmeiang.megaanim.client.camera.CinematicCamera;
 import io.github.callmeiang.megaanim.client.command.MegaAnimClientCommand;
+import io.github.callmeiang.megaanim.client.effects.BattleEndEffects;
+import io.github.callmeiang.megaanim.client.effects.DynamaxEffects;
 import io.github.callmeiang.megaanim.client.effects.MegaKeyMomentEffects;
 import io.github.callmeiang.megaanim.client.effects.MegaParticles;
 import io.github.callmeiang.megaanim.client.effects.TeraEffects;
+import io.github.callmeiang.megaanim.client.effects.ZMoveEffects;
 import io.github.callmeiang.megaanim.client.network.ClientAnimationReceiver;
 import io.github.callmeiang.megaanim.selector.AnimationGroup;
 import net.fabricmc.api.ClientModInitializer;
@@ -19,6 +22,7 @@ public final class MegaAnimClient implements ClientModInitializer {
 		ClientSettings.load();
 		// Apagar algo, desde un comando o desde la pantalla de ajustes, corta lo que esté en marcha.
 		ClientSettings.onSwitched(MegaAnimClient::stopDisabled);
+		ServerControl.register(MegaAnimClient::stopDisabled);
 		AnimationGroups.register();
 		AnimationPlayer.registerLayer();
 		MegaParticles.register();
@@ -27,12 +31,17 @@ public final class MegaAnimClient implements ClientModInitializer {
 		MegaAnimClientCommand.register();
 		ClientAnimationReceiver.register();
 		AccessoryRenderHooks.register();
-		OmniRingSpin.register();
+		WristAccessories.register();
 		TeraOrbInHand.register();
 		TeraEffects.register();
+		DynamaxEffects.register();
+		ZMoveEffects.register();
+		BattleEndEffects.register();
+		CustomAnimations.register();
+		BattleEndPreferences.register();
 	}
 
-	/** Corta las animaciones y la cámara en marcha que los ajustes acaban de apagar. */
+	/** Corta las animaciones y la cámara en marcha que los ajustes, o el servidor, acaban de apagar. */
 	private static void stopDisabled() {
 		Minecraft client = Minecraft.getInstance();
 		if (client.level == null || client.player == null) {

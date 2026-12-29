@@ -1,21 +1,32 @@
 package io.github.callmeiang.megaanim.client.network;
 
+import io.github.callmeiang.megaanim.battleend.CustomAnimationFile;
+import io.github.callmeiang.megaanim.battleend.Outcome;
 import io.github.callmeiang.megaanim.client.AnimationGroups;
 import io.github.callmeiang.megaanim.client.AnimationPlayer;
 import io.github.callmeiang.megaanim.client.ClientSettings;
+import io.github.callmeiang.megaanim.client.CustomAnimations;
 import io.github.callmeiang.megaanim.client.camera.CinematicCamera;
+import io.github.callmeiang.megaanim.client.effects.BattleEndEffects;
+import io.github.callmeiang.megaanim.client.effects.DynamaxEffects;
 import io.github.callmeiang.megaanim.client.effects.MegaKeyMomentEffects;
 import io.github.callmeiang.megaanim.client.effects.TeraEffects;
+import io.github.callmeiang.megaanim.client.effects.ZMoveEffects;
 import io.github.callmeiang.megaanim.network.AnimationGroupPayload;
+import io.github.callmeiang.megaanim.network.CustomAnimationPayload;
+import io.github.callmeiang.megaanim.network.DynamaxEffectsPayload;
 import io.github.callmeiang.megaanim.network.PlayAnimationPayload;
 import io.github.callmeiang.megaanim.network.ReleaseHoldPayload;
+import io.github.callmeiang.megaanim.network.StopAnimationPayload;
 import io.github.callmeiang.megaanim.network.TeraEffectsPayload;
+import io.github.callmeiang.megaanim.network.ZMoveEffectsPayload;
 import io.github.callmeiang.megaanim.selector.AnimationGroup;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 
@@ -34,6 +45,10 @@ public final class ClientAnimationReceiver {
 			if (!ClientSettings.animationsEnabled(group)) {
 				return;
 			}
+			Optional<Outcome> outcome = CustomAnimationFile.outcomeOf(payload.animation());
+			if (CustomAnimationFile.isCustom(payload.animation()) && !CustomAnimations.shown(context.client(), payload.playerId())) {
+				return;
+			}
 			AbstractClientPlayer player = findPlayer(context.client(), payload.playerId());
 			if (player == null) {
 				return;
@@ -45,6 +60,14 @@ public final class ClientAnimationReceiver {
 				MegaKeyMomentEffects.started(player, payload.animation(), payload.startTick(), payload.keyTick(),
 						payload.holdAtKey(), payload.activatorPosition());
 			}
+			if (duration.isPresent() && outcome.isPresent()) {
+				boolean victory = outcome.get() == Outcome.VICTORY;
+				BattleEndEffects.started(player, payload.animation(), victory, payload.startTick());
+				if (payload.startTick() == 0 && player == context.client().player && ClientSettings.cameraEnabled(group)) {
+					CinematicCamera.startPath(Math.min(duration.getAsInt(), CustomAnimationFile.MAX_TICKS), payload.animation(), victory);
+				}
+				return;
+			}
 			// La cámara solo se mueve para quien se anima, y solo si la ve desde el principio.
 			if (duration.isPresent() && payload.startTick() == 0 && player == context.client().player
 					&& ClientSettings.cameraEnabled(group)) {
@@ -55,6 +78,29 @@ public final class ClientAnimationReceiver {
 			AbstractClientPlayer player = findPlayer(context.client(), payload.playerId());
 			if (player != null && ClientSettings.animationsEnabled(AnimationGroups.of(payload.playerId()))) {
 				TeraEffects.started(player, payload.teraType(), payload.pokemonEntityId());
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(DynamaxEffectsPayload.TYPE, (payload, context) -> {
+			AbstractClientPlayer player = findPlayer(context.client(), payload.playerId());
+			if (player != null && ClientSettings.animationsEnabled(AnimationGroups.of(payload.playerId()))) {
+				DynamaxEffects.started(player, payload.ball(), payload.pokemonEntityId());
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(ZMoveEffectsPayload.TYPE, (payload, context) -> {
+			AbstractClientPlayer player = findPlayer(context.client(), payload.playerId());
+			if (player != null && ClientSettings.animationsEnabled(AnimationGroups.of(payload.playerId()))) {
+				ZMoveEffects.started(player, payload.crystalType(), payload.pokemonEntityId());
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(CustomAnimationPayload.TYPE,
+				(payload, context) -> CustomAnimations.received(payload.animation(), payload.file()));
+		ClientPlayNetworking.registerGlobalReceiver(StopAnimationPayload.TYPE, (payload, context) -> {
+			AbstractClientPlayer player = findPlayer(context.client(), payload.playerId());
+			if (player != null) {
+				AnimationPlayer.stopSmoothly(player);
+				if (player == context.client().player) {
+					CinematicCamera.stop();
+				}
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(ReleaseHoldPayload.TYPE, (payload, context) -> {

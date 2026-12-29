@@ -84,7 +84,7 @@ Crea `data/<namespace>/activator_animations/<archivo>.json`:
 | Campo | Obligatorio | Qué es |
 |---|---|---|
 | `activators` | sí | Ids de los ítems que usan esta animación. Si empieza por `#`, es un tag de ítems. Puede ir vacía. |
-| `mechanic` | no | Mecánica de combate: `mega` (por defecto), `z_move`, `dynamax` o `tera`. Un activador puede tener una entrada por mecánica. Por ahora se reproducen `mega` y `tera`; las demás se cargan, pero aún no hay nada que las lance. |
+| `mechanic` | no | Mecánica de combate: `mega` (por defecto), `z_move`, `dynamax` o `tera`. Un activador puede tener una entrada por mecánica. Las cuatro se reproducen en batalla. |
 | `animation` | sí | `<namespace>:<nombre de la animación>` del paso 1. |
 | `duration_ticks` | sí | Duración en ticks, de 1 a 1200. |
 | `transform_at_tick` | no | Tick clave, de 0 a `duration_ticks - 1`. En batalla, la animación **se queda en esa pose hasta que el Pokémon termina de transformarse** y luego acaba. Sin él, la animación se reproduce seguida. |
@@ -117,14 +117,31 @@ la entrada, menos `activators`, y no hereda nada de ella. El último número se 
 ### La animación de broma
 
 Antes que nada, con cualquier activador se tira un dado aparte de 100 caras: si sale 67, se reproduce la animación de broma
-(el meme del 67). Sale de `joke.json` en la mega y de `joke_tera.json` en la tera, dos entradas normales con la lista
-`activators` vacía. Tu paquete puede sustituirlas con la misma ruta. Los efectos del 6 y el 7 solo van con las animaciones
-del mod. Para verlas como operador: `/megaanim prueba megaanim:six_seven` y `/megaanim prueba megaanim:six_seven_tera`.
+(el meme del 67). Sale de `joke.json` en la mega, de `joke_tera.json` en la tera, de `joke_dynamax.json` en el
+Dinamax y de `joke_z_move.json` en los movimientos Z: entradas normales con la lista `activators` vacía. Tu paquete puede sustituirlas con la misma ruta. Los efectos del 6 y el 7 solo van con las animaciones
+del mod. Para verlas como operador: `/megaanim prueba` con `megaanim:six_seven`, `megaanim:six_seven_tera`,
+`megaanim:six_seven_dynamax` o `megaanim:six_seven_z_move`.
+
+### Una animación por cristal Z
+
+En las entradas con `"mechanic": "z_move"`, el campo opcional `crystals` da una animación a cada cristal. La clave es el id
+del cristal o el tipo en inglés, y dentro van los mismos campos que en una variante:
+
+```json
+"crystals": {
+  "fire": {"animation": "mipack:baile_fuego", "duration_ticks": 118, "transform_at_tick": 96},
+  "mega_showdown:pikanium_z": {"animation": "mipack:baile_pikachu", "duration_ticks": 141, "transform_at_tick": 119}
+}
+```
+
+Se mira primero el id del cristal, después su tipo y, si no hay ninguno, vale la animación de la propia entrada. El mod trae
+`z_<tipo>` y `z_<cristal>` (`z_fire`, `z_pikanium`...) y los mismos con `omni_ring_` delante para el Omniaro. Para verlos como
+operador: `/megaanim prueba megaanim:z_fire`.
 
 ### El Omniaro y las mecánicas
 
 El Omniaro sirve para todas las mecánicas, así que tiene un archivo por mecánica: `omni_ring_mega.json` (con
-`"mechanic": "mega"`), `omni_ring_tera.json` y, más adelante, `omni_ring_z_move.json`, etc. Al buscar la animación, cada mecánica mira solo
+`"mechanic": "mega"`), `omni_ring_tera.json`, `omni_ring_dynamax.json` y `omni_ring_z_move.json`. Al buscar la animación, cada mecánica mira solo
 sus entradas, y la entrada por defecto de cada una es `megaanim:default` para la mega y `megaanim:default_<mecánica>`
 para las demás.
 
@@ -181,7 +198,26 @@ Usa la misma ruta que el archivo del mod y tu paquete lo sustituye. Por ejemplo,
 
 Entradas del mod (`data/megaanim/activator_animations/`): `default`, `bracelets`, `lysandre_ring`, `archie_anchor`,
 `diantha_mega_charm`, `maxie_glasses`, `lisia_mega_tiara`, `zinnia_mega_anklet`,
-`korrina_glove`, `may_bracelet`, `brendan_mega_cuff`, `mega_ring`, `omni_ring_mega`, `omni_ring_tera`, `tera_orb`, `joke`, `joke_tera`.
+`korrina_glove`, `may_bracelet`, `brendan_mega_cuff`, `mega_ring`, `omni_ring_mega`, `omni_ring_tera`, `omni_ring_dynamax`, `omni_ring_z_move`, `tera_orb`, `dynamax_band`, `z_ring`, `joke`, `joke_tera`, `joke_dynamax`, `joke_z_move`.
+
+## Victorias y derrotas
+
+Las animaciones de ganar o perder contra otro jugador no usan paquetes: cada jugador añade las suyas.
+
+1. Haz la animación como en el [paso 1](#1-crea-la-animación-en-blockbench). También valen las de Emotecraft (`.json`).
+2. Abre el menú (tecla **K**) → *Victorias y derrotas* → *Animación de victoria* (o *de derrota*).
+3. Suelta el archivo en la ventana. O usa *Abrir carpeta* (`config/megaanim/animations`), cópialo y pulsa *Recargar*.
+4. Elígela en la lista: sale en azul, con el nombre del archivo.
+
+- Se usa la **primera** animación del archivo.
+- Dura como mucho **15 segundos**; si es un bucle, se repite al menos 5 segundos o lo que dure una vuelta.
+- Tamaño máximo: 512 KB, y 30 KB ya comprimido. Las del mod ocupan unos 10 KB, así que sobra.
+- Los demás la ven sin instalar nada: la manda el servidor. Salen los efectos y la cámara generales.
+- Mientras dura no se ven ni lo que llevas en la mano ni los accesorios, así que da igual cómo muevas el cuerpo. Vuelven al
+  acabar.
+- De Emotecraft valen los `.json`, no los `.emotecraft`.
+- Un servidor puede apagarlas con `/gamerule megaanimCustomAnimations false` (entonces sale una al azar), y cada jugador
+  puede ocultar las de los demás en ese mismo apartado.
 
 ## Licencia de tus animaciones
 

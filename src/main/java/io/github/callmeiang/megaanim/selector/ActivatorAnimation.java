@@ -6,8 +6,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * Una asignación "activadores → animación", leída de un archivo de {@code data/<ns>/activator_animations/}.
@@ -27,9 +30,21 @@ import java.util.OptionalInt;
  *                          vacío = delante del pecho
  * @param variants          otras animaciones para los mismos activadores; si hay, {@link AnimationDice} elige entre esta
  *                          (el número 1) y ellas (del 2 en adelante). Las variantes no tienen variantes
+ * @param crystals          movimientos Z: animación de cada cristal, por su id o por el tipo ({@link #forCrystal})
  */
 public record ActivatorAnimation(ResourceLocation id, Mechanic mechanic, List<ResourceLocation> items, List<TagKey<Item>> tags,
 								 ResourceLocation animation, int durationTicks, OptionalInt transformAtTick,
 								 OptionalInt holdLoopFromTick, Optional<Vec3> activatorPosition,
-								 List<ActivatorAnimation> variants) {
+								 List<ActivatorAnimation> variants, Map<String, ActivatorAnimation> crystals) {
+
+	/** @return la animación de ese cristal; si no tiene, la de su tipo; y si tampoco, esta misma entrada */
+	public ActivatorAnimation forCrystal(ResourceLocation crystal, String type) {
+		ActivatorAnimation own = crystals.get(crystal.toString());
+		return own != null ? own : crystals.getOrDefault(type, this);
+	}
+
+	/** Esta entrada y todas las animaciones que cuelgan de ella. */
+	Stream<ActivatorAnimation> options() {
+		return Stream.of(Stream.of(this), variants.stream(), crystals.values().stream()).flatMap(Function.identity());
+	}
 }

@@ -22,6 +22,8 @@ public final class ActivatorLookup {
 	private static final TagKey<Item> MEGA_BRACELET = tag("mega_bracelet");
 	private static final TagKey<Item> OMNI_RING = tag("omni_ring");
 	private static final TagKey<Item> TERA_ORB = tag("tera_orb");
+	private static final TagKey<Item> DYNAMAX_BAND = tag("dynamax_band");
+	private static final TagKey<Item> Z_RING = tag("z_ring");
 
 	private ActivatorLookup() {
 	}
@@ -38,6 +40,16 @@ public final class ActivatorLookup {
 	/** @return la Teraesfera equipada (u otro activador de tera), o {@link ItemStack#EMPTY} si no hay ninguno */
 	public static ItemStack findTeraActivator(ServerPlayer player) {
 		return findEquipped(player, stack -> stack.is(TERA_ORB) || stack.is(OMNI_RING));
+	}
+
+	/** @return la Maximuñequera equipada (u otro activador de Dinamax), o {@link ItemStack#EMPTY} si no hay ninguno */
+	public static ItemStack findDynamaxActivator(ServerPlayer player) {
+		return findEquipped(player, stack -> stack.is(DYNAMAX_BAND) || stack.is(OMNI_RING));
+	}
+
+	/** @return el Aro Z equipado (u otro activador de movimientos Z), o {@link ItemStack#EMPTY} si no hay ninguno */
+	public static ItemStack findZActivator(ServerPlayer player) {
+		return findEquipped(player, stack -> stack.is(Z_RING) || stack.is(OMNI_RING));
 	}
 
 	private static ItemStack findEquipped(ServerPlayer player, Predicate<ItemStack> activator) {

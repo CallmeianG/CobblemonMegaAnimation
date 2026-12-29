@@ -1,0 +1,7 @@
+{
+  "activators": [],
+  "mechanic": "z_move",
+  "animation": "megaanim:six_seven_z_move",
+  "duration_ticks": 122,
+  "transform_at_tick": 72
+}

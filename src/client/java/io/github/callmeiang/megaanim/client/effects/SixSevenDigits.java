@@ -10,7 +10,8 @@ import org.joml.Vector3f;
 
 /**
  * El 6 y el 7 de la animación de broma: dos números de pixel art que flotan sobre las manos, se juntan en un «67» y
- * saltan en pedazos. Los usan la mega ({@link SixSevenEffects}) y la tera ({@link TeraEffects}).
+ * saltan en pedazos. Los usan la mega ({@link SixSevenEffects}), la tera ({@link TeraEffects}) y, donde además crecen
+ * ({@link GiantSixSeven}), el Dinamax y los movimientos Z.
  *
  * <p>Siempre se lee 67 en pantalla, se mire desde donde se mire: el 6 va sobre la mano que queda a la izquierda de la
  * cámara (si ella cruza al otro lado, los números se cambian de mano), y juntos se colocan según hacia dónde mira.</p>
@@ -49,6 +50,13 @@ final class SixSevenDigits {
 
 	/** Uno sobre cada mano; el de la mano más alta se ve más grande. */
 	void overHands(Minecraft client, Vec3 rightHand, Vec3 leftHand) {
+		overHands(client, rightHand, leftHand, 1.0F);
+	}
+
+	/** @param scale tamaño; al crecer se separan de las manos y entre sí, también con la cámara de perfil, para no taparse */
+	void overHands(Minecraft client, Vec3 rightHand, Vec3 leftHand, float scale) {
+		Vec3 apart = cameraRight(client).scale((scale - 1.0F) * HELD_SIZE * 0.8);
+		double above = ABOVE_HAND + (scale - 1.0F) * HELD_SIZE;
 		// Con la cámara de perfil casi no hay izquierda ni derecha: se quedan como están hasta que cruza de verdad.
 		double facing = cameraRight(client).dot(rightHand.subtract(leftHand).multiply(1.0, 0.0, 1.0).normalize());
 		if (age == 0 || Math.abs(facing) > SWAP_MARGIN) {
@@ -59,11 +67,12 @@ final class SixSevenDigits {
 		// Al cambiar de mano, uno pasa por encima y el otro por debajo.
 		double hop = Math.sin(sixSide * Math.PI) * 0.3;
 		float lead = (float) Math.clamp((rightHand.y - leftHand.y) / 0.45, -1.0, 1.0);
-		Vec3 right = OrbEffect.towardsCamera(client, rightHand.add(0.0, ABOVE_HAND, 0.0));
-		Vec3 left = OrbEffect.towardsCamera(client, leftHand.add(0.0, ABOVE_HAND, 0.0));
-		float rightSize = HELD_SIZE * (1.0F + BOUNCE * lead);
-		float leftSize = HELD_SIZE * (1.0F - BOUNCE * lead);
-		place(client, left.lerp(right, sixSide).add(0.0, hop, 0.0), right.lerp(left, sixSide).add(0.0, -hop, 0.0),
+		Vec3 right = OrbEffect.towardsCamera(client, rightHand.add(0.0, above, 0.0));
+		Vec3 left = OrbEffect.towardsCamera(client, leftHand.add(0.0, above, 0.0));
+		float rightSize = HELD_SIZE * scale * (1.0F + BOUNCE * lead);
+		float leftSize = HELD_SIZE * scale * (1.0F - BOUNCE * lead);
+		place(client, left.lerp(right, sixSide).add(0.0, hop, 0.0).subtract(apart),
+				right.lerp(left, sixSide).add(0.0, -hop, 0.0).add(apart),
 				Mth.lerp(sixSide, leftSize, rightSize), Mth.lerp(sixSide, rightSize, leftSize));
 	}
 
@@ -168,7 +177,8 @@ final class SixSevenDigits {
 		return new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
 	}
 
-	private static Vec3 cameraRight(Minecraft client) {
+	/** Derecha de la pantalla, en horizontal. */
+	static Vec3 cameraRight(Minecraft client) {
 		Vector3f left = client.gameRenderer.getMainCamera().getLeftVector();
 		return new Vec3(-left.x, 0.0, -left.z).normalize();
 	}

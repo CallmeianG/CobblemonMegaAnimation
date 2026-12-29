@@ -2,6 +2,62 @@
 
 *Español más abajo.*
 
+## 2.1.0 (English)
+
+**Update the server and all clients together.** Players still on 2.0.0 will not see the new animations.
+
+### Wins and losses
+
+- **When a battle between players ends, the winner and the loser each perform an animation**, with its own effects and
+  camera. It also works when someone forfeits, but not against wild Pokémon.
+- **24 animations:** 12 victories (a drill that pierces the heavens, confetti and fireworks, a disco, walking away from an
+  explosion, a very sarcastic clap...) and 12 defeats (crying a river, sulking in a corner, blasting off, blaming the
+  lag...).
+- **You choose:** in the menu (**K**), pick one for winning and one for losing while your character shows it to you, leave
+  it random, or choose none.
+- **Use your own:** drop a `.json` made in Blockbench or Emotecraft on that screen. Other players see it without
+  installing anything. Servers can turn this off with `/gamerule megaanimCustomAnimations false`, and you can hide other
+  players' custom animations.
+- The animation stops if you move, get hurt or start another battle.
+- The item in your hand is hidden while it plays, so it does not get in the way. Custom animations hide your accessories
+  too. Everything comes back when the animation ends.
+
+### Dynamax and Gigantamax
+
+- **Your trainer calls the Pokémon back, the Poké Ball grows giant and you send it flying.** Then your Pokémon appears
+  and grows in the middle of a storm.
+- **Dynamax Band:** five ways to send it: a throw, a bicycle kick, a free kick, a hammer throw and a dunk. One is picked at
+  random, never repeating your last one.
+- **Omni Ring:** it has its own animation too.
+
+### Z-Moves
+
+- **A dance for each type, and special ones for the Z-Crystals of certain Pokémon**, such as Pikachu, Snorlax or Mimikyu:
+  27 in all. They work with the Z-Rings and with the Omni Ring.
+- **Effects in the color of the type:** an aura grows as you dance and flies to your Pokémon in ribbons of light.
+
+### Settings and data packs
+
+- New menu sections for Dynamax, Z-Moves, and wins and losses.
+- `mechanic` now accepts `dynamax` and `z_move`, and the new `crystals` field gives each Z-Crystal its own animation.
+
+### For servers
+
+- **New `/megaadmin` command, for operators**, on servers and worlds open to LAN:
+  - `status <player>` shows whether they have the mod and what they have on, off or restricted.
+  - `enable` and `disable` change their settings for them: animations, camera or effects, all of them or one section.
+  - `restrict` and `allow` take the mod away from them on that server, fully or in part, and give it back.
+  - `list` shows who has something restricted.
+- Players are told in the chat, and what is restricted shows as locked in their menu.
+- Its subcommands are translated into every language of the mod, and the English ones always work.
+
+### And...
+
+- The very silly thing can now happen with Dynamax and Z-Moves too.
+- Gengar has started playing CS2 better, but only in his imagination.
+- Lopunny's sensuality level has been lowered by 30%. Her purple hat has also been removed.
+- Sylveon remembered she was a streamer and went back to streaming, only to forget again the next day.
+
 ## 2.0.0: The Tera Update (English)
 
 **Update the server and all clients together.** Players still on 1.3.0 will not see the Terastallization animations.
@@ -102,6 +158,62 @@ First release, for Minecraft 1.21.1 (Fabric), Cobblemon 1.8.4 and Cobblemon: Meg
 Out of battle, Mega Evolution is only logged; there is no animation.
 
 ---
+
+## 2.1.0 (Español)
+
+**Actualiza a la vez el servidor y todos los clientes.** Quien siga en la 2.0.0 no verá las animaciones nuevas.
+
+### Victorias y derrotas
+
+- **Al acabar una batalla entre jugadores, quien gana y quien pierde hacen cada uno una animación**, con sus propios
+  efectos y su cámara. También si alguien se rinde, pero no contra Pokémon salvajes.
+- **24 animaciones:** 12 victorias (un taladro que atraviesa el cielo, confeti y fuegos artificiales, una disco, irse sin
+  mirar una explosión, un aplauso muy irónico...) y 12 derrotas (llorar a mares, enfurruñarse en un rincón, salir por
+  los aires, echarle la culpa al lag...).
+- **Tú eliges:** en el menú (**K**), escoge una para ganar y otra para perder mientras tu personaje te la enseña, déjalo
+  al azar o elige ninguna.
+- **Usa las tuyas:** suelta en esa pantalla un `.json` hecho en Blockbench o Emotecraft. Los demás la ven sin instalar
+  nada. Un servidor puede desactivarlo con `/gamerule megaanimCustomAnimations false`, y tú puedes ocultar las
+  personalizadas de otros.
+- La animación se corta si te mueves, te hacen daño o empiezas otra batalla.
+- Mientras dura no se ve lo que llevas en la mano, para que no estorbe. En las personalizadas tampoco se ven los
+  accesorios. Todo vuelve al acabar.
+
+### Dinamax y Gigamax
+
+- **Tu entrenador retira al Pokémon, la Poké Ball se vuelve gigante y la mandas volando.** Entonces tu Pokémon aparece y
+  crece en medio de una tormenta.
+- **Maximuñequera:** cinco formas de mandarla: un lanzamiento, una chilena, un tiro libre, un lanzamiento de martillo y
+  un mate. Sale una al azar, sin repetir la última.
+- **Omniaro:** también tiene su propia animación.
+
+### Movimientos Z
+
+- **Un baile para cada tipo, y otros especiales para los cristales Z de ciertos Pokémon**, como Pikachu, Snorlax o
+  Mimikyu: 27 en total. Valen para las pulseras Z y para el Omniaro.
+- **Efectos con el color del tipo:** un aura crece mientras bailas y vuela hacia tu Pokémon en cintas de luz.
+
+### Ajustes y paquetes de datos
+
+- Apartados nuevos en el menú para el Dinamax, los movimientos Z, y las victorias y derrotas.
+- `mechanic` admite ahora `dynamax` y `z_move`, y el campo nuevo `crystals` da a cada cristal Z su propia animación.
+
+### Para servidores
+
+- **Nuevo comando `/megaadmin`, para operadores**, en servidores y mundos abiertos en LAN:
+  - `estado <jugador>` muestra si tiene el mod y qué tiene encendido, apagado o restringido.
+  - `activar` y `desactivar` le cambian los ajustes: animaciones, cámara o efectos, todo o un solo apartado.
+  - `restringir` y `permitir` le quitan el mod en ese servidor, entero o en parte, y se lo devuelven.
+  - `lista` muestra quién tiene algo restringido.
+- Al jugador se le avisa en el chat, y lo restringido le sale bloqueado en su menú.
+- Los subcomandos están traducidos a todos los idiomas del mod, y en inglés valen siempre.
+
+### Y además...
+
+- Eso tan tonto puede pasar ahora también con el Dinamax y los movimientos Z.
+- Gengar ha comenzado a jugar mejor al CS2, pero en su imaginación.
+- A Lopunny se le ha bajado su nivel de sensualidad un 30 %. También se le ha quitado el sombrero morado.
+- Sylveon se acordó de que era streamer y volvió a streamear, para volver a olvidarse al día siguiente.
 
 ## 2.0.0: The Tera Update (Español)
 

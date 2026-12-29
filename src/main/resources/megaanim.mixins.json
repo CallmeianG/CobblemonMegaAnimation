@@ -5,8 +5,10 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BattleActorMixin",
+    "DynamaxEventsMixin",
     "MegaGimmickMixin",
-    "TerastallizeInstructionMixin"
+    "TerastallizeInstructionMixin",
+    "ZPowerInstructionMixin"
   ],
   "injectors": {
     "defaultRequire": 0

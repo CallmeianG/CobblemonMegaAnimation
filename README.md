@@ -3,26 +3,31 @@
 *English: [guide to add animations](docs/adding-animations.md) · [changelog](CHANGELOG.md)*
 
 Addon de código abierto para **[Cobblemon: Mega Showdown](https://modrinth.com/mod/cobblemon-mega-showdown)**
-que hace que **el jugador** reproduzca una animación cuando uno de sus Pokémon hace **Mega Evolución** o se
-**teracristaliza**.
+que hace que **el jugador** reproduzca una animación cuando uno de sus Pokémon hace **Mega Evolución**, se
+**teracristaliza**, se **dinamaxiza** o usa un **movimiento Z**, y cuando gana o pierde contra otro jugador.
 
 La animación depende del **activador** que el jugador lleve equipado (pulsera mega, anillo,
 guante, Orbe Teracristal, etc.), de forma que cada activador puede tener su propio gesto.
 
-> Versión **2.0.0**. La animación se reproduce **en batalla** y depende del activador equipado.
+> Versión **2.1.0**. La animación se reproduce **en batalla** y depende del activador equipado.
 >
 > - **Mega:** pulseras (cuatro al azar, sin repetir la última), Omniaro, Mega Aro, guante de Korrina, pulsera de May, brazalete de Brendan, anillo de Lysandre,
 > ancla de Archie, colgante de Diantha, gafas de Maxie, tiara de Lisia, tobillera de Zinnia y una por defecto.
 > - **Tera:** Orbe Teracristal (cinco al azar, sin repetir la última) y Omniaro.
+> - **Dinamax:** Maximuñequera (cinco al azar, sin repetir la última) y Omniaro.
+> - **Movimientos Z:** un baile por tipo y otros para cristales de ciertos Pokémon, con pulsera Z u Omniaro.
+> - **Victorias y derrotas:** 12 de cada, a elegir, y las que añada cada jugador.
 >
 > Fuera de batalla no hay animación. Quien la hace ve además una cámara cinemática, y quien entra en el alcance a mitad de la animación la ve desde donde va. Cada
 > jugador puede desactivarlo en el menú de ajustes (tecla **K**). Cambios: [CHANGELOG.md](CHANGELOG.md).
 
 ## Alcance
 
-- ✅ **Mega Evolución**
-- ✅ **Teracristalización**
-- 🔜 **Más adelante:** movimientos Z y Dynamax.
+- **Mega Evolución**
+- **Teracristalización**
+- **Dinamax y Gigamax**
+- **Movimientos Z**
+- **Victorias y derrotas entre jugadores**
 
 ## Cómo funciona
 
@@ -50,9 +55,27 @@ Arriba están los ajustes generales, que valen para todo:
 | Toma de cámara | Giratoria | Qué toma sigue esa cámara. |
 | Efectos de luz | sí | Esfera, rayos, chispas, destellos y demás partículas. |
 
-Debajo hay un apartado para **Megaevolución**, otro para **Teracristalización** y otro para el **Omniaro** (sea para la
-mega o para la tera), con las mismas cuatro opciones. Algo se ve si está activado arriba y en su apartado. La toma de
+Debajo hay un apartado para **Megaevolución**, otro para **Teracristalización**, otro para **Dinamax**, otro para **Movimientos Z** y otro
+para el **Omniaro** (sea para la mecánica que sea), con las mismas cuatro opciones. Algo se ve si está activado arriba y en su apartado. La toma de
 cada apartado es «Por defecto» (la de arriba) o una propia.
+
+### Victorias y derrotas
+
+Al resolverse una batalla **entre jugadores** (también si alguien se rinde), quien gana y quien pierde hacen una
+animación, con sus efectos y su cámara. Hay 12 de cada: la del taladro que atraviesa el cielo, confeti, reverencia,
+sarcasmo, llorar a mares, desmayarse, echarle la culpa al lag… En su apartado del menú:
+
+- **Animación de victoria** y **de derrota:** al azar (sin repetir la última), ninguna, una concreta o una tuya. La
+  pantalla para elegir enseña a tu personaje haciéndola.
+- **Personalizadas de otros:** si ves las animaciones que se han hecho los demás.
+- Animaciones, cámara, toma y efectos, como en los otros apartados. La toma «Propia» sigue cada animación.
+
+Mientras dura no se ve lo que llevas en la mano y, en las personalizadas, tampoco los accesorios. Se corta si te mueves,
+te hacen daño o empieza otra batalla. Contra Pokémon salvajes y entrenadores no sale.
+
+**Las tuyas:** suelta el `.json` (Blockbench o Emotecraft) en esa pantalla, o déjalo en `config/megaanim/animations`.
+Los demás la ven sin instalar nada. Cómo hacerla: [guía](docs/anadir-animaciones.md#victorias-y-derrotas). En un
+servidor se pueden prohibir con `/gamerule megaanimCustomAnimations false`.
 
 Tomas de cámara:
 
@@ -81,6 +104,29 @@ falta los trucos activados. Salvo `test`, cambian los ajustes generales de quien
 Los subcomandos están en el idioma del juego y, además, siempre en inglés (`enable`, `disable`, `status`, `camera`,
 `config`, `info`, `test`; tomas: `orbit`, `top`, `side`, `behind`, `overview`). Si cambias el idioma del juego, los
 nombres cambian al momento, sin salir del mundo.
+
+### Administrar un servidor
+
+`/megaadmin` es para ayudar a otros jugadores. También es solo de operadores y existe en servidores y en mundos abiertos en
+LAN; vale desde la consola. Los nombres están en el idioma del juego y, además, siempre en inglés; en la consola valen todos.
+Si cambias el idioma del juego, los nuevos salen al volver a entrar.
+
+- `/megaadmin estado <jugador>`: si tiene el mod, si tiene acceso y qué tiene encendido, apagado o restringido. Al pulsar en
+  una opción se escribe el comando que la cambia.
+- `/megaadmin activar|desactivar <jugador> [opción] [apartado]`: cambia sus ajustes, como si lo hiciera en su menú. Tiene que
+  estar conectado, y puede volver a cambiarlos.
+- `/megaadmin restringir|permitir <jugador> [opción] [apartado]`: le quita o le devuelve el uso en ese servidor. Le sale
+  bloqueado en su menú. Dura aunque salga o se reinicie el servidor, y vale para quien no está conectado.
+- `/megaadmin lista`: quién tiene algo restringido.
+
+| | Español | Inglés |
+|---|---|---|
+| Opción | `todo`, `animaciones`, `camara`, `efectos` | `all`, `animations`, `camera`, `effects` |
+| Apartado | `mega`, `tera`, `dinamax`, `movimientos_z`, `omniaro`, `fin_de_batalla` | `mega`, `tera`, `dynamax`, `z_move`, `omni_ring`, `battle_end` |
+| Comando | `estado`, `activar`, `desactivar`, `restringir`, `permitir`, `lista` | `status`, `enable`, `disable`, `restrict`, `allow`, `list` |
+
+Sin opción es todo, y sin apartado, todos. Por ejemplo, `/megaadmin desactivar Ana camara mega` o `/megaadmin restringir Ana`.
+Quien tiene restringidas las animaciones ni las hace ni ve las de los demás; sus Pokémon se transforman igual.
 
 ## Requisitos (jugador)
 

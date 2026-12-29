@@ -1,9 +1,9 @@
 package io.github.callmeiang.megaanim.selector;
 
 import io.github.callmeiang.megaanim.MegaAnimMod;
+import io.github.callmeiang.megaanim.battleend.CustomAnimationFile;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.stream.Stream;
 
 /**
  * Apartado del menú de ajustes al que pertenece una animación. Cada jugador ajusta cada uno por separado.
@@ -15,7 +15,11 @@ import java.util.stream.Stream;
 public enum AnimationGroup {
 	MEGA("mega"),
 	TERA("tera"),
+	DYNAMAX("dynamax"),
+	Z_MOVE("z_move"),
 	OMNI_RING("omni_ring"),
+	/** Victorias y derrotas entre jugadores; no es una {@link Mechanic}: no depende de ningún activador. */
+	BATTLE_END("battle_end"),
 	OTHER("other");
 
 	private static final ResourceLocation OMNI_RING_ITEM = ResourceLocation.fromNamespaceAndPath("mega_showdown", "omni_ring");
@@ -43,8 +47,7 @@ public enum AnimationGroup {
 	/** En el servidor: según los datos cargados, así que también vale para las animaciones de otros packs. */
 	public static AnimationGroup of(ResourceLocation animation) {
 		return ActivatorAnimations.snapshot().all().stream()
-				.filter(entry -> Stream.concat(Stream.of(entry), entry.variants().stream())
-						.anyMatch(option -> option.animation().equals(animation)))
+				.filter(entry -> entry.options().anyMatch(option -> option.animation().equals(animation)))
 				.findFirst()
 				.map(AnimationGroup::of)
 				.orElseGet(() -> guess(animation));
@@ -57,12 +60,21 @@ public enum AnimationGroup {
 
 	/** Sin datos (un servidor con una versión anterior, o una animación que no usa ningún activador): por el nombre. */
 	public static AnimationGroup guess(ResourceLocation animation) {
+		if (CustomAnimationFile.outcomeOf(animation).isPresent()) {
+			return BATTLE_END;
+		}
 		if (animation.getNamespace().equals(MegaAnimMod.MOD_ID)) {
 			if (animation.getPath().startsWith("omni_ring")) {
 				return OMNI_RING;
 			}
 			if (animation.getPath().startsWith("tera_")) {
 				return TERA;
+			}
+			if (animation.getPath().startsWith("dynamax_")) {
+				return DYNAMAX;
+			}
+			if (animation.getPath().startsWith("z_")) {
+				return Z_MOVE;
 			}
 		}
 		return MEGA;

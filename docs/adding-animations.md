@@ -85,7 +85,7 @@ Create `data/<namespace>/activator_animations/<file>.json`:
 | Field | Required | Meaning |
 |---|---|---|
 | `activators` | yes | Item ids that use this animation. An id starting with `#` is an item tag. Can be empty. |
-| `mechanic` | no | Battle mechanic: `mega` (default), `z_move`, `dynamax` or `tera`. An activator can have one entry per mechanic. Only `mega` and `tera` play for now; the others load, but nothing triggers them yet. |
+| `mechanic` | no | Battle mechanic: `mega` (default), `z_move`, `dynamax` or `tera`. An activator can have one entry per mechanic. All four play in battle. |
 | `animation` | yes | `<namespace>:<animation name>` from step 1. |
 | `duration_ticks` | yes | Length in ticks, 1 to 1200. |
 | `transform_at_tick` | no | Key tick, from 0 to `duration_ticks - 1`. In battle the animation **holds this pose until the Pokémon has transformed**, then finishes. Without it, the animation plays straight through. |
@@ -118,14 +118,31 @@ The entry's own animation is number 1 and the variants are 2 and up. A variant t
 ### The joke animation
 
 Before anything else, every activator rolls a separate 100-sided die: on a 67, the joke animation plays instead (the "67"
-meme). It comes from `joke.json` for Mega Evolution and `joke_tera.json` for Terastallization, two normal entries with an
-empty `activators` list. Your pack can replace them with the same path. The 6 and 7 effects only go with the mod's own
-animations. To see them as an operator: `/megaanim test megaanim:six_seven` and `/megaanim test megaanim:six_seven_tera`.
+meme). It comes from `joke.json` for Mega Evolution, `joke_tera.json` for Terastallization, `joke_dynamax.json` for Dynamax and `joke_z_move.json` for Z-Moves:
+normal entries with an empty `activators` list. Your pack can replace them with the same path. The 6 and 7 effects only go with the mod's own
+animations. To see them as an operator: `/megaanim test` with `megaanim:six_seven`,
+`megaanim:six_seven_tera`, `megaanim:six_seven_dynamax` or `megaanim:six_seven_z_move`.
+
+### One animation per Z-Crystal
+
+In entries with `"mechanic": "z_move"`, the optional `crystals` field gives each crystal its own animation. The key is the
+crystal id or the type, and the value takes the same fields as a variant:
+
+```json
+"crystals": {
+  "fire": {"animation": "mypack:fire_dance", "duration_ticks": 118, "transform_at_tick": 96},
+  "mega_showdown:pikanium_z": {"animation": "mypack:pikachu_dance", "duration_ticks": 141, "transform_at_tick": 119}
+}
+```
+
+The crystal id is checked first, then its type; with neither, the entry's own animation plays. The mod ships `z_<type>` and
+`z_<crystal>` (`z_fire`, `z_pikanium`...), plus the same ones starting with `omni_ring_` for the Omni Ring. To preview them as an
+operator: `/megaanim test megaanim:z_fire`.
 
 ### The Omni Ring and mechanics
 
 The Omni Ring works for every mechanic, so it has one file per mechanic: `omni_ring_mega.json` (with
-`"mechanic": "mega"`), `omni_ring_tera.json` and later `omni_ring_z_move.json`, and so on. When looking for an animation, each mechanic only
+`"mechanic": "mega"`), `omni_ring_tera.json`, `omni_ring_dynamax.json` and `omni_ring_z_move.json`. When looking for an animation, each mechanic only
 looks at its own entries. Each one's default entry is `megaanim:default` for Mega Evolution and
 `megaanim:default_<mechanic>` for the rest.
 
@@ -180,7 +197,26 @@ Use the same path as the mod's file and your pack overrides it. For example, a d
 
 Built-in entries (`data/megaanim/activator_animations/`): `default`, `bracelets`, `lysandre_ring`, `archie_anchor`,
 `diantha_mega_charm`, `maxie_glasses`, `lisia_mega_tiara`, `zinnia_mega_anklet`,
-`korrina_glove`, `may_bracelet`, `brendan_mega_cuff`, `mega_ring`, `omni_ring_mega`, `omni_ring_tera`, `tera_orb`, `joke`, `joke_tera`.
+`korrina_glove`, `may_bracelet`, `brendan_mega_cuff`, `mega_ring`, `omni_ring_mega`, `omni_ring_tera`, `omni_ring_dynamax`, `omni_ring_z_move`, `tera_orb`, `dynamax_band`, `z_ring`, `joke`, `joke_tera`, `joke_dynamax`, `joke_z_move`.
+
+## Wins and losses
+
+The animations for winning or losing against another player don't use packs: each player adds their own.
+
+1. Make the animation as in [step 1](#1-make-the-animation-in-blockbench). Emotecraft ones (`.json`) work too.
+2. Open the menu (**K** key) → *Wins and losses* → *Victory animation* (or *Defeat animation*).
+3. Drop the file on the window. Or use *Open folder* (`config/megaanim/animations`), copy it there and press *Reload*.
+4. Pick it in the list: it shows in blue, with the name of the file.
+
+- The **first** animation in the file is used.
+- It lasts **15 seconds** at most; a loop repeats for at least 5 seconds or one full round.
+- Maximum size: 512 KB, and 30 KB once compressed. The built-in ones are about 10 KB, so there is plenty of room.
+- Others see it without installing anything: the server sends it. It gets the general effects and camera.
+- The item in your hand and your accessories are hidden while it plays, so you can move the body in any way. They come
+  back when it ends.
+- Emotecraft `.json` files work; `.emotecraft` files do not.
+- A server can turn them off with `/gamerule megaanimCustomAnimations false` (a random one plays instead), and each player
+  can hide other players' ones in that same section.
 
 ## Licensing your animations
 

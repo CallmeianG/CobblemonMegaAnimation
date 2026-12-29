@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -29,7 +30,7 @@ public final class AnimationSelector {
 			ResourceLocation.fromNamespaceAndPath(MegaAnimMod.MOD_ID, "fallback"), Mechanic.MEGA,
 			List.of(), List.of(),
 			MegaAnimAnimations.MEGA_BRACELET, 60, OptionalInt.of(27), OptionalInt.empty(),
-			Optional.of(new Vec3(-0.45, 1.78, -0.03)), List.of());
+			Optional.of(new Vec3(-0.45, 1.78, -0.03)), List.of(), Map.of());
 
 	private static final AtomicBoolean FALLBACK_WARNED = new AtomicBoolean();
 

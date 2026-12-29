@@ -1,10 +1,15 @@
 package io.github.callmeiang.megaanim.command;
 
+import io.github.callmeiang.megaanim.admin.Restrictions;
+import io.github.callmeiang.megaanim.battleend.BattleEndAnimations;
 import io.github.callmeiang.megaanim.detect.ActivatorLookup;
+import io.github.callmeiang.megaanim.detect.ZCrystalTypes;
+import io.github.callmeiang.megaanim.network.DynamaxEffectsPayload;
 import io.github.callmeiang.megaanim.network.MegaAnimNetworking;
 import io.github.callmeiang.megaanim.network.PlayAnimationPayload;
 import io.github.callmeiang.megaanim.network.TeraEffectsPayload;
 import io.github.callmeiang.megaanim.network.TestAnimationRequestPayload;
+import io.github.callmeiang.megaanim.network.ZMoveEffectsPayload;
 import io.github.callmeiang.megaanim.selector.ActivatorAnimation;
 import io.github.callmeiang.megaanim.selector.ActivatorAnimations;
 import io.github.callmeiang.megaanim.selector.AnimationGroup;
@@ -52,6 +57,12 @@ public final class TestAnimationHandler {
 			player.sendSystemMessage(Component.translatable("megaanim.command.test.no_permission"));
 			return;
 		}
+		AnimationGroup group = requested.map(AnimationGroup::of)
+				.orElseGet(() -> AnimationGroup.of(AnimationSelector.select(ActivatorLookup.findMegaActivator(player))));
+		if (Restrictions.blocksAnimations(player, group)) {
+			player.sendSystemMessage(Component.translatable("megaanim.admin.menu.restricted.tooltip"));
+			return;
+		}
 		// Sin pausa en el momento clave: aquí no hay Pokémon que se transforme y al que esperar.
 		if (requested.isEmpty()) {
 			ActivatorAnimation equipped = AnimationSelector.select(ActivatorLookup.findMegaActivator(player));
@@ -64,13 +75,21 @@ public final class TestAnimationHandler {
 		}
 		ResourceLocation animation = requested.get();
 		Optional<ActivatorAnimation> entry = ActivatorAnimations.findByAnimation(animation);
-		int duration = entry.map(ActivatorAnimation::durationTicks).orElse(MegaAnimNetworking.FALLBACK_DURATION_TICKS);
+		int duration = entry.map(ActivatorAnimation::durationTicks)
+				.or(() -> BattleEndAnimations.byAnimation(animation).map(BattleEndAnimations.Entry::durationTicks)).orElse(MegaAnimNetworking.FALLBACK_DURATION_TICKS);
 		int keyTick = entry.map(TestAnimationHandler::keyTick).orElse(PlayAnimationPayload.NO_TICK);
 		MegaAnimNetworking.broadcast(player, AnimationGroup.of(animation), animation, duration, keyTick,
 				PlayAnimationPayload.NO_TICK, false, 0,
 				entry.flatMap(ActivatorAnimation::activatorPosition));
 		if (entry.filter(e -> e.mechanic() == Mechanic.TERA).isPresent()) {
 			MegaAnimNetworking.broadcastTeraEffects(player, "stellar", TeraEffectsPayload.NO_POKEMON);
+		}
+		if (entry.filter(e -> e.mechanic() == Mechanic.DYNAMAX).isPresent()) {
+			MegaAnimNetworking.broadcastDynamaxEffects(player,
+					ResourceLocation.fromNamespaceAndPath("cobblemon", "poke_ball"), DynamaxEffectsPayload.NO_POKEMON);
+		}
+		if (entry.filter(e -> e.mechanic() == Mechanic.Z_MOVE).isPresent()) {
+			MegaAnimNetworking.broadcastZMoveEffects(player, ZCrystalTypes.ofAnimation(animation), ZMoveEffectsPayload.NO_POKEMON);
 		}
 		player.sendSystemMessage(Component.translatable("megaanim.command.test.sent", animation.toString()));
 	}

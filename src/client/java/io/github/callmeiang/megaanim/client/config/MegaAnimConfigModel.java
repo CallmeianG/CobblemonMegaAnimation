@@ -1,11 +1,9 @@
 package io.github.callmeiang.megaanim.client.config;
 
-import io.github.callmeiang.megaanim.MegaAnimMod;
 import io.github.callmeiang.megaanim.client.camera.CameraShot;
 import io.github.callmeiang.megaanim.client.camera.GroupShot;
 import io.wispforest.owo.config.annotation.Config;
 import io.wispforest.owo.config.annotation.Expanded;
-import io.wispforest.owo.config.annotation.Modmenu;
 import io.wispforest.owo.config.annotation.Nest;
 
 /**
@@ -17,13 +15,12 @@ import io.wispforest.owo.config.annotation.Nest;
  *   <li>Arriba, los ajustes generales: valen para todo. Apagar algo ahí lo apaga en todos los apartados.</li>
  *   <li>Debajo, un apartado por {@link io.github.callmeiang.megaanim.selector.AnimationGroup}.</li>
  *   <li>Archivo: {@code config/megaanim-client.json5}.</li>
- *   <li>Pantalla: la genera owo. Se abre con una tecla ({@code SettingsScreenOpener}) y, si está instalado, desde Mod
- *       Menu ({@link Modmenu}).</li>
+ *   <li>Pantalla: la genera owo, con un par de opciones propias ({@link MegaAnimConfigScreen}). Se abre con una tecla
+ *       ({@code SettingsScreenOpener}) y, si está instalado, desde Mod Menu.</li>
  *   <li>Textos: claves {@code text.config.megaanim-client.*} en {@code assets/megaanim/lang/}.</li>
  * </ul>
  * Solo se usa a través de {@link io.github.callmeiang.megaanim.client.ClientSettings}.
  */
-@Modmenu(modId = MegaAnimMod.MOD_ID)
 @Config(name = "megaanim-client", wrapperName = "MegaAnimConfig")
 public class MegaAnimConfigModel {
 
@@ -47,10 +44,22 @@ public class MegaAnimConfigModel {
 	@Expanded
 	public Group tera = new Group();
 
+	@Nest
+	@Expanded
+	public Group dynamax = new Group();
+
+	@Nest
+	@Expanded
+	public Group zMove = new Group();
+
 	/** El nombre del campo es el del archivo y el de sus traducciones. */
 	@Nest
 	@Expanded
 	public Group omniRing = new Group();
+
+	@Nest
+	@Expanded
+	public BattleEndOptions battleEnd = new BattleEndOptions();
 
 	/** Ajustes de un apartado; se suman a los generales. */
 	public static class Group {

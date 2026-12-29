@@ -18,7 +18,9 @@ import net.minecraft.world.phys.Vec3;
 
 import java.io.BufferedReader;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -100,16 +102,18 @@ public final class ActivatorAnimationLoader implements SimpleSynchronousResource
 			parseActivators(path, json.getAsJsonArray("activators"), items, tags);
 		}
 		// Los campos desconocidos se ignoran a propósito (sitio para ampliar el formato).
-		return build(id, mechanic, path, json, items, tags, animation, duration, parseVariants(id, mechanic, path, json));
+		return build(id, mechanic, path, json, items, tags, animation, duration, parseVariants(id, mechanic, path, json),
+				parseCrystals(id, mechanic, path, json));
 	}
 
 	/** Añade los campos opcionales, que son los mismos en una entrada y en sus variantes. */
 	private static ActivatorAnimation build(ResourceLocation id, Mechanic mechanic, ResourceLocation path, JsonObject json,
 											List<ResourceLocation> items, List<TagKey<Item>> tags,
-											ResourceLocation animation, int duration, List<ActivatorAnimation> variants) {
+											ResourceLocation animation, int duration, List<ActivatorAnimation> variants,
+											Map<String, ActivatorAnimation> crystals) {
 		OptionalInt transformAtTick = parseTransformAtTick(path, json, duration);
 		return new ActivatorAnimation(id, mechanic, List.copyOf(items), List.copyOf(tags), animation, duration, transformAtTick,
-				parseHoldLoopFromTick(path, json, transformAtTick), parseActivatorPosition(path, json), variants);
+				parseHoldLoopFromTick(path, json, transformAtTick), parseActivatorPosition(path, json), variants, crystals);
 	}
 
 	/**
@@ -134,9 +138,36 @@ public final class ActivatorAnimationLoader implements SimpleSynchronousResource
 				MegaAnimMod.LOGGER.warn("{}: variante sin \"animation\" o \"duration_ticks\" válidos; se ignora: {}", path, item);
 				continue;
 			}
-			variants.add(build(id, mechanic, path, variant, List.of(), List.of(), animation, duration, List.of()));
+			variants.add(build(id, mechanic, path, variant, List.of(), List.of(), animation, duration, List.of(), Map.of()));
 		}
 		return List.copyOf(variants);
+	}
+
+	/**
+	 * {@code crystals} es opcional y solo se usa en los movimientos Z: un objeto con el id del cristal
+	 * ({@code "mega_showdown:pikanium_z"}) o el tipo ({@code "fire"}) y, en cada uno, los mismos campos que una variante.
+	 */
+	private static Map<String, ActivatorAnimation> parseCrystals(ResourceLocation id, Mechanic mechanic, ResourceLocation path, JsonObject json) {
+		JsonElement element = json.get("crystals");
+		if (element == null) {
+			return Map.of();
+		}
+		if (!element.isJsonObject()) {
+			MegaAnimMod.LOGGER.warn("{}: \"crystals\" debe ser un objeto; se ignora.", path);
+			return Map.of();
+		}
+		Map<String, ActivatorAnimation> crystals = new LinkedHashMap<>();
+		for (Map.Entry<String, JsonElement> item : element.getAsJsonObject().entrySet()) {
+			JsonObject crystal = item.getValue().isJsonObject() ? item.getValue().getAsJsonObject() : new JsonObject();
+			ResourceLocation animation = parseAnimation(crystal);
+			Integer duration = parseDuration(crystal);
+			if (animation == null || duration == null) {
+				MegaAnimMod.LOGGER.warn("{}: cristal {} sin \"animation\" o \"duration_ticks\" válidos; se ignora.", path, item.getKey());
+				continue;
+			}
+			crystals.put(item.getKey(), build(id, mechanic, path, crystal, List.of(), List.of(), animation, duration, List.of(), Map.of()));
+		}
+		return Collections.unmodifiableMap(crystals);
 	}
 
 	/**

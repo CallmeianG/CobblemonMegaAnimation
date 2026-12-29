@@ -1,0 +1,31 @@
+{
+  "activators": [
+    "#mega_showdown:dynamax_band"
+  ],
+  "mechanic": "dynamax",
+  "animation": "megaanim:dynamax_band",
+  "duration_ticks": 136,
+  "transform_at_tick": 98,
+  "variants": [
+    {
+      "animation": "megaanim:dynamax_band_bicycle_kick",
+      "duration_ticks": 152,
+      "transform_at_tick": 98
+    },
+    {
+      "animation": "megaanim:dynamax_band_free_kick",
+      "duration_ticks": 154,
+      "transform_at_tick": 100
+    },
+    {
+      "animation": "megaanim:dynamax_band_hammer",
+      "duration_ticks": 142,
+      "transform_at_tick": 98
+    },
+    {
+      "animation": "megaanim:dynamax_band_dunk",
+      "duration_ticks": 144,
+      "transform_at_tick": 98
+    }
+  ]
+}

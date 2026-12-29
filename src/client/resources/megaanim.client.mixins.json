@@ -4,7 +4,9 @@
   "package": "io.github.callmeiang.megaanim.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "CameraMixin"
+    "CameraMixin",
+    "EntityRenderDispatcherMixin",
+    "LivingEntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

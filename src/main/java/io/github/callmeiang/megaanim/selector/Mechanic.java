@@ -5,9 +5,7 @@ import java.util.Optional;
 /**
  * Mecánica de combate a la que pertenece una animación ({@code "mechanic"} en {@code activator_animations}).
  *
- * <p>Un mismo activador puede tener una animación por mecánica: el Omniaro sirve para todas. Hoy solo la mega y la
- * tera tienen detector; las demás ya se pueden escribir en los datos, pero no se reproducen hasta que un detector las pida con
- * {@link AnimationSelector#select(net.minecraft.world.item.ItemStack, Mechanic)}.</p>
+ * <p>Un mismo activador puede tener una animación por mecánica: el Omniaro sirve para todas.</p>
  *
  * <p>Para añadir una: un detector que llame al selector con ella, y sus archivos de datos con
  * {@code "mechanic": "<id>"}. Para que tenga su apartado en el menú, ver {@link AnimationGroup}.</p>
@@ -15,9 +13,9 @@ import java.util.Optional;
 public enum Mechanic {
 	/** Megaevolución. */
 	MEGA("mega"),
-	/** Movimientos Z (sin detector todavía). */
+	/** Movimientos Z. */
 	Z_MOVE("z_move"),
-	/** Dinamax y Gigamax (sin detector todavía). */
+	/** Dinamax y Gigamax. */
 	DYNAMAX("dynamax"),
 	/** Teracristalización. */
 	TERA("tera");

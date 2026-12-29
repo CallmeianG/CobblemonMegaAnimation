@@ -1,6 +1,8 @@
 package io.github.callmeiang.megaanim.client;
 
 import io.github.callmeiang.megaanim.MegaAnimMod;
+import io.github.callmeiang.megaanim.client.effects.DynamaxRoutine;
+import io.github.callmeiang.megaanim.client.effects.ZMoveRoutine;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 
@@ -14,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class OmniDial {
 
 	private static final int[] NONE = {};
+	private static final int[] Z_MOVE = {8, 14};
 	/** Lo que tarda cada cuarto de vuelta; acaba justo en el clic. */
 	private static final float TURN_TICKS = 4.0F;
 	private static final float STEP_DEGREES = 90.0F;
@@ -29,7 +32,9 @@ public final class OmniDial {
 		return switch (animation.getPath()) {
 			case "omni_ring_mega" -> new int[]{11, 18, 25, 29};
 			case "omni_ring_tera" -> new int[]{10, 16, 22};
-			default -> NONE;
+			case "omni_ring_dynamax" -> new int[]{9, 13, 17, 21, 25};
+			// Movimientos Z: hay un baile por tipo y todos empiezan igual.
+			default -> animation.getPath().startsWith("omni_ring_z_") ? Z_MOVE : NONE;
 		};
 	}
 
@@ -48,9 +53,13 @@ public final class OmniDial {
 			angle += STEP_DEGREES * eased;
 		}
 		TeraOrbPath path = TeraOrbPath.of(animation);
-		if (path != null) {
-			// Mientras se tensa el arco sigue girando: varias vueltas, y acaba como empezó para no dar un salto al final.
-			float progress = Math.clamp((time - path.charge()) / (path.release() - path.charge()), 0.0F, 1.0F);
+		DynamaxRoutine dynamax = DynamaxRoutine.of(animation);
+		ZMoveRoutine zMove = ZMoveRoutine.of(animation);
+		if (clicks.length > 0 && (path != null || dynamax != null || zMove != null)) {
+			int charge = path != null ? path.charge() : dynamax != null ? dynamax.charge() : zMove.aura();
+			int release = path != null ? path.release() : dynamax != null ? dynamax.release() : zMove.release();
+			// Mientras se tensa el arco, carga el cañón o crece el aura Z sigue girando: varias vueltas, y acaba como empezó para no dar un salto al final.
+			float progress = Math.clamp((time - charge) / (release - charge), 0.0F, 1.0F);
 			angle += (4 * 360.0F - STEP_DEGREES * clicks.length) * progress * progress * (3.0F - 2.0F * progress);
 		}
 		return angle % 360.0F;
