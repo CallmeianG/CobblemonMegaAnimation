@@ -1,0 +1,67 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/CallmeianG/CobblemonMegaAnimation/issues"
+
+[[mods]]
+modId = "megaanim"
+version = "${version}"
+displayName = "Cobblemon Mega Animations"
+authors = "CallmeianG"
+logoFile = "assets/megaanim/icon.png"
+description = "Player animations for Mega Evolution, Terastallization, Dynamax, Z-Moves and the end of player battles in Cobblemon: Mega Showdown. Each activator has its own, with light effects and cinematic camera shots."
+
+[[mixins]]
+config = "megaanim.mixins.json"
+
+[[mixins]]
+config = "megaanim.client.mixins.json"
+
+[[dependencies.megaanim]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.214,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.megaanim]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.megaanim]]
+modId = "cobblemon"
+type = "required"
+versionRange = "[1.8.4,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.megaanim]]
+modId = "mega_showdown"
+type = "required"
+versionRange = "[1.4,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.megaanim]]
+modId = "accessories"
+type = "required"
+versionRange = "[1.1.0-beta.52,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.megaanim]]
+modId = "owo"
+type = "required"
+versionRange = "[0.12.15,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.megaanim]]
+modId = "playeranimator"
+type = "required"
+versionRange = "[2.0.4,)"
+ordering = "AFTER"
+side = "BOTH"

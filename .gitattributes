@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# NeoForge lo lee al arrancar: siempre con saltos de línea LF.
+*.cfg text eol=lf

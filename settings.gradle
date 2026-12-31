@@ -5,6 +5,11 @@ pluginManagement {
 			name = 'Fabric'
 			url = 'https://maven.fabricmc.net/'
 		}
+		// ModDevGradle, el plugin oficial de NeoForge.
+		maven {
+			name = 'NeoForge'
+			url = 'https://maven.neoforged.net/releases/'
+		}
 		mavenCentral()
 		gradlePluginPortal()
 	}
@@ -17,3 +22,5 @@ plugins {
 }
 
 rootProject.name = 'CobblemonMegaAnimations'
+
+include 'fabric', 'neoforge'
