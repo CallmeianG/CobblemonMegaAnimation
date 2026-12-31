@@ -132,8 +132,7 @@ Quien tiene restringidas las animaciones ni las hace ni ve las de los demás; su
 
 El mod va **en el servidor y en cada cliente**: el servidor detecta la mega y los clientes reproducen la animación.
 
-- Minecraft 1.21.1 con Fabric Loader
-- Fabric API
+- Minecraft 1.21.1 con Fabric Loader y Fabric API, o con NeoForge 21.1.214 o posterior
 - Cobblemon 1.8.4
 - Cobblemon: Mega Showdown 1.4 (y sus propias dependencias)
 - Accessories y owo-lib
@@ -147,7 +146,16 @@ Requiere Java 21. Si no lo tienes, Gradle descarga uno automáticamente.
 ./gradlew build
 ```
 
-El jar queda en `build/libs/`.
+Salen dos jars: el de Fabric en `fabric/build/libs/` y el de NeoForge en `neoforge/build/libs/`.
+
+| Carpeta | Qué hay |
+|---|---|
+| `common/` | El mod: código y recursos que valen para los dos |
+| `fabric/` | Lo propio de Fabric |
+| `neoforge/` | Lo propio de NeoForge |
+
+Para abrir el juego de pruebas: `./gradlew :fabric:runClient` o `./gradlew :neoforge:runClient`. El código de `common/` no
+usa nada de Fabric ni de NeoForge: lo pide a `Platform` y `ClientPlatform`.
 
 ## Licencias
 

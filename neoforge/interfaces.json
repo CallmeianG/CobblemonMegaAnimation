@@ -1,0 +1,3 @@
+{
+	"net/minecraft/client/gui/components/AbstractWidget": ["io/wispforest/owo/ui/inject/ComponentStub"]
+}

@@ -1,6 +1,6 @@
 # Ficha de CurseForge y Modrinth (para copiar al publicar)
 
-Este archivo no es parte del mod: reúne lo que hay que poner al crear el proyecto y la versión 2.1.0. En CurseForge, la
+Este archivo no es parte del mod: reúne lo que hay que poner al crear el proyecto y la versión 2.2.0. En CurseForge, la
 clase tiene que ser **Mods** (no se puede cambiar después).
 
 ## Proyecto
@@ -11,22 +11,27 @@ clase tiene que ser **Mods** (no se puede cambiar después).
 | Slug sugerido | `cobblemon-mega-animations` |
 | Tipo | Mod |
 | Resumen (summary) | Your trainer performs animations for Mega Evolution, Terastallization, Dynamax, Z-Moves, wins and losses, with effects and cinematic cameras. Addon for Cobblemon: Mega Showdown. |
-| Icono | `src/main/resources/assets/megaanim/icon.png` |
+| Icono | `common/src/main/resources/assets/megaanim/icon.png` |
 | Licencia | MIT |
 | Código fuente | https://github.com/CallmeianG/CobblemonMegaAnimation |
 | Incidencias | https://github.com/CallmeianG/CobblemonMegaAnimation/issues |
 | Entorno | Cliente: obligatorio. Servidor: obligatorio. |
 | Galería | Capturas o GIF de una mega, una tera, un Dinamax, un movimiento Z y una victoria en batalla con cada toma de cámara (las haces tú) |
 
-## Versión 2.1.0
+## Versión 2.2.0
+
+Son dos archivos en el mismo proyecto, uno por cargador.
+
+| Campo | Fabric | NeoForge |
+|---|---|---|
+| Archivo (no el `-sources.jar`) | `fabric/build/libs/cobblemon-mega-animations-fabric-2.2.0.jar` | `neoforge/build/libs/cobblemon-mega-animations-neoforge-2.2.0.jar` |
+| Cargador | Fabric | NeoForge |
 
 | Campo | Valor |
 |---|---|
-| Archivo | `build/libs/cobblemon-mega-animations-2.1.0.jar` (no el `-sources.jar`) |
-| Número de versión | `2.1.0` |
-| Título de la versión | `2.1.0` |
+| Número de versión | `2.2.0` |
+| Título de la versión | `2.2.0 (Fabric)` y `2.2.0 (NeoForge)` |
 | Canal | Release |
-| Cargadores | Fabric |
 | Versiones de Minecraft | 1.21.1 |
 | Registro de cambios | La parte en inglés de `CHANGELOG.md` (y la española si quieres) |
 
@@ -34,13 +39,13 @@ Dependencias:
 
 | Proyecto en Modrinth | Tipo |
 |---|---|
-| Fabric API | Obligatoria |
+| Fabric API | Obligatoria, solo en Fabric |
 | Cobblemon (1.8.4) | Obligatoria |
 | Cobblemon: Mega Showdown (1.4) | Obligatoria |
 | Accessories | Obligatoria |
 | owo-lib | Obligatoria |
 | playerAnimator (2.0.4) | Obligatoria |
-| Mod Menu | Opcional |
+| Mod Menu | Opcional, solo en Fabric |
 
 bendy-lib va dentro del jar: no se añade como dependencia.
 
@@ -90,7 +95,7 @@ with a drill of light, walk away from an explosion, cry a river, or blame the la
 Step by step: [guide](https://github.com/CallmeianG/CobblemonMegaAnimation/blob/main/docs/adding-animations.md).
 
 ## Your game, your choice
-Press **K** (or use Mod Menu) to open the settings:
+Press **K** (or use the mod list) to open the settings:
 - Turn animations, camera and effects on or off, all at once or for each section.
 - Pick the camera shot: orbit, top, side, behind or overview.
 - Choose your victory and defeat animations while your character shows them to you.
@@ -98,17 +103,19 @@ Press **K** (or use Mod Menu) to open the settings:
 Turning things off only affects what you see. Available in English, Spanish, Brazilian Portuguese, Russian and Simplified Chinese.
 
 ## Installation
-For **Minecraft 1.21.1 (Fabric)**. Install it **on the server and on every client**, together with:
+For **Minecraft 1.21.1**, on **Fabric** or **NeoForge** (21.1.214 or later). Install it **on the server and on every client**,
+all with the same loader, together with:
 
-- Fabric API
 - Cobblemon 1.8.4
 - Cobblemon: Mega Showdown 1.4
 - Accessories
-- owo-lib
+- owo-lib (on NeoForge, for now it is a beta)
 - playerAnimator 2.0.4
-- Mod Menu (optional)
+- **Only on Fabric:** Fabric API and, if you want, Mod Menu
+- **Only on NeoForge:** Architectury and Kotlin for Forge, which the mods above ask for
 
-When you update, update the server and all clients together.
+Download the file for your loader: `fabric` or `neoforge` is in its name. When you update, update the server and all clients
+together.
 
 ## Questions
 - **Does it change battles?** No. It only adds animations, effects and camera shots.
@@ -119,6 +126,11 @@ When you update, update the server and all clients together.
 - **I found a bug.** Please report it [on GitHub](https://github.com/CallmeianG/CobblemonMegaAnimation/issues).
 
 *And whatever you use, there is a 1 in 100 chance of something very silly.*
+
+**About development:** this mod was made with the help of AI, as a way to learn Minecraft modding. The code is open source under
+the MIT license: feel free to use it, modify it or build your own version.
+
+— The mod authors 🤖 & 🐤
 
 ---
 
@@ -161,7 +173,7 @@ un taladro de luz, vete sin mirar una explosión, llora a mares o échale la cul
 Paso a paso: [guía](https://github.com/CallmeianG/CobblemonMegaAnimation/blob/main/docs/anadir-animaciones.md).
 
 ## Tú decides
-Pulsa **K** (o usa Mod Menu) para abrir los ajustes:
+Pulsa **K** (o usa la lista de mods) para abrir los ajustes:
 - Activa o desactiva animaciones, cámara y efectos, todo a la vez o por apartados.
 - Elige la toma de cámara: giratoria, arriba, lateral, detrás o general.
 - Escoge tu victoria y tu derrota mientras tu personaje te las enseña.
@@ -169,17 +181,18 @@ Pulsa **K** (o usa Mod Menu) para abrir los ajustes:
 Lo que desactives solo cambia lo que ves tú. Disponible en español, inglés, portugués de Brasil, ruso y chino simplificado.
 
 ## Instalación
-Para **Minecraft 1.21.1 (Fabric)**. Instálalo **en el servidor y en cada cliente**, junto con:
+Para **Minecraft 1.21.1**, en **Fabric** o **NeoForge** (21.1.214 o posterior). Instálalo **en el servidor y en cada cliente**,
+todos con el mismo cargador, junto con:
 
-- Fabric API
 - Cobblemon 1.8.4
 - Cobblemon: Mega Showdown 1.4
 - Accessories
-- owo-lib
+- owo-lib (en NeoForge, por ahora es una beta)
 - playerAnimator 2.0.4
-- Mod Menu (opcional)
+- **Solo en Fabric:** Fabric API y, si quieres, Mod Menu
+- **Solo en NeoForge:** Architectury y Kotlin for Forge, que los piden los mods de arriba
 
-Al actualizar, hazlo a la vez en el servidor y en todos los clientes.
+Descarga el archivo de tu cargador: lleva `fabric` o `neoforge` en el nombre. Al actualizar, hazlo a la vez en el servidor y en todos los clientes.
 
 ## Preguntas
 - **¿Cambia las batallas?** No. Solo añade animaciones, efectos y tomas de cámara.
@@ -191,6 +204,11 @@ Al actualizar, hazlo a la vez en el servidor y en todos los clientes.
 - **He encontrado un fallo.** Cuéntalo [en GitHub](https://github.com/CallmeianG/CobblemonMegaAnimation/issues).
 
 *Y uses lo que uses, hay 1 posibilidad entre 100 de que pase algo muy tonto.*
+
+**Sobre el desarrollo:** este mod se hizo con ayuda de IA, como una forma de aprender a hacer mods de Minecraft. El código es
+abierto, con licencia MIT: puedes usarlo, modificarlo o crear tu propia versión.
+
+— Los autores del mod 🤖 y 🐤
 
 ---
 

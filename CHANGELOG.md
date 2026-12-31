@@ -2,6 +2,18 @@
 
 *Español más abajo.*
 
+## 2.2.0 (English)
+
+**Now on NeoForge too.**
+
+- **NeoForge 1.21.1 version**, with the same animations, effects, camera shots, menu and commands as the Fabric one.
+- **Download the file for your loader:** `fabric` or `neoforge` is in its name. The server and all players must use the
+  same loader.
+- **To play on NeoForge** you need NeoForge 21.1.214 or later and the NeoForge versions of Cobblemon 1.8.4, Cobblemon: Mega
+  Showdown 1.4, Accessories, owo-lib and playerAnimator 2.0.4, plus the mods they ask for (Architectury and Kotlin for
+  Forge). For now, owo-lib for NeoForge 1.21.1 is a beta.
+- **On Fabric nothing changes** in the game, and your settings are kept.
+
 ## 2.1.0 (English)
 
 **Update the server and all clients together.** Players still on 2.0.0 will not see the new animations.
@@ -158,6 +170,18 @@ First release, for Minecraft 1.21.1 (Fabric), Cobblemon 1.8.4 and Cobblemon: Meg
 Out of battle, Mega Evolution is only logged; there is no animation.
 
 ---
+
+## 2.2.0 (Español)
+
+**Ahora también en NeoForge.**
+
+- **Versión para NeoForge 1.21.1**, con las mismas animaciones, efectos, tomas de cámara, menú y comandos que la de Fabric.
+- **Descarga el archivo de tu cargador:** lleva `fabric` o `neoforge` en el nombre. El servidor y todos los jugadores tienen
+  que usar el mismo cargador.
+- **Para jugar en NeoForge** necesitas NeoForge 21.1.214 o posterior y las versiones de NeoForge de Cobblemon 1.8.4,
+  Cobblemon: Mega Showdown 1.4, Accessories, owo-lib y playerAnimator 2.0.4, más los mods que ellos piden (Architectury y
+  Kotlin for Forge). Por ahora, owo-lib para NeoForge 1.21.1 es una beta.
+- **En Fabric no cambia nada** en el juego, y se conservan tus ajustes.
 
 ## 2.1.0 (Español)
 
